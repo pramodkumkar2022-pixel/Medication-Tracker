@@ -1,8 +1,15 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import cookieSession from "cookie-session";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+
+declare module "express" {
+  interface Request {
+    session: { userId?: number; role?: string } | null;
+  }
+}
 
 const app: Express = express();
 
@@ -25,7 +32,24 @@ app.use(
     },
   }),
 );
-app.use(cors());
+
+app.use(
+  cors({
+    origin: true,
+    credentials: true,
+  })
+);
+
+app.use(
+  cookieSession({
+    name: "session",
+    secret: process.env["SESSION_SECRET"] ?? "medtrack-dev-secret",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    secure: false,
+    httpOnly: true,
+  })
+);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

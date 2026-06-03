@@ -1,22 +1,31 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: MedTrack API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: patients
+    description: Patient management
+  - name: medications
+    description: Medication management
+  - name: adherence
+    description: Adherence tracking
+  - name: dashboard
+    description: Dashboard summaries
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +33,406 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /auth/seed:
+    post:
+      operationId: seedDefaultAccount
+      tags: [auth]
+      summary: Create default doctor account
+      responses:
+        "200":
+          description: Seeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /patients:
+    get:
+      operationId: listPatients
+      tags: [patients]
+      summary: List all patients
+      responses:
+        "200":
+          description: List of patients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Patient"
+    post:
+      operationId: createPatient
+      tags: [patients]
+      summary: Create a patient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+
+  /patients/{id}:
+    get:
+      operationId: getPatient
+      tags: [patients]
+      summary: Get a patient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Patient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updatePatient
+      tags: [patients]
+      summary: Update a patient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatientUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+    delete:
+      operationId: deletePatient
+      tags: [patients]
+      summary: Delete a patient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /patients/{id}/risk:
+    get:
+      operationId: getPatientRisk
+      tags: [patients]
+      summary: Get patient risk stats
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Risk stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientRisk"
+
+  /medications:
+    get:
+      operationId: listMedications
+      tags: [medications]
+      summary: List medications (optionally by patient)
+      parameters:
+        - name: patientId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of medications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Medication"
+    post:
+      operationId: createMedication
+      tags: [medications]
+      summary: Create a medication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicationInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medication"
+
+  /medications/{id}:
+    get:
+      operationId: getMedication
+      tags: [medications]
+      summary: Get a medication
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Medication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medication"
+    patch:
+      operationId: updateMedication
+      tags: [medications]
+      summary: Update a medication
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicationUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Medication"
+    delete:
+      operationId: deleteMedication
+      tags: [medications]
+      summary: Delete a medication
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /adherence:
+    get:
+      operationId: listAdherence
+      tags: [adherence]
+      summary: List adherence logs
+      parameters:
+        - name: patientId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of adherence logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdherenceLog"
+    post:
+      operationId: logAdherence
+      tags: [adherence]
+      summary: Mark a dose taken or missed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdherenceInput"
+      responses:
+        "200":
+          description: Logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdherenceLog"
+
+  /adherence/stats/{patientId}:
+    get:
+      operationId: fetchAdherenceStats
+      tags: [adherence]
+      summary: Get adherence stats for a patient
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdherenceStats"
+
+  /adherence/today/{patientId}:
+    get:
+      operationId: getTodaySchedule
+      tags: [adherence]
+      summary: Get today's dose schedule for a patient
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Today's schedule
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DoseSlot"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/alerts:
+    get:
+      operationId: getDashboardAlerts
+      tags: [dashboard]
+      summary: Get active patient alerts
+      responses:
+        "200":
+          description: Alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PatientAlert"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +440,302 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    LoginInput:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required: [username, password]
+
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        role:
+          type: string
+          enum: [doctor, patient]
+        name:
+          type: string
+      required: [id, username, role, name]
+
+    Patient:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        diagnosis:
+          type: string
+        doctor:
+          type: string
+        createdAt:
+          type: string
+        adherenceRate:
+          type: ["number", "null"]
+        riskLevel:
+          type: ["string", "null"]
+          enum: [green, yellow, red, null]
+        missedDoses:
+          type: ["integer", "null"]
+      required: [id, name, age, gender, diagnosis, doctor, createdAt]
+
+    PatientInput:
+      type: object
+      properties:
+        name:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        diagnosis:
+          type: string
+        doctor:
+          type: string
+      required: [name, age, gender, diagnosis, doctor]
+
+    PatientUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        diagnosis:
+          type: string
+        doctor:
+          type: string
+
+    PatientRisk:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        adherenceRate:
+          type: number
+        missedDoses:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [green, yellow, red]
+        totalDoses:
+          type: integer
+        takenDoses:
+          type: integer
+      required: [patientId, adherenceRate, missedDoses, riskLevel, totalDoses, takenDoses]
+
+    Medication:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        drug:
+          type: string
+        dose:
+          type: string
+        frequency:
+          type: string
+        timeSlots:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+      required: [id, patientId, drug, dose, frequency, timeSlots, createdAt]
+
+    MedicationInput:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        drug:
+          type: string
+        dose:
+          type: string
+        frequency:
+          type: string
+        timeSlots:
+          type: array
+          items:
+            type: string
+      required: [patientId, drug, dose, frequency, timeSlots]
+
+    MedicationUpdate:
+      type: object
+      properties:
+        drug:
+          type: string
+        dose:
+          type: string
+        frequency:
+          type: string
+        timeSlots:
+          type: array
+          items:
+            type: string
+
+    AdherenceLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        medicationId:
+          type: integer
+        patientId:
+          type: integer
+        date:
+          type: string
+        timeSlot:
+          type: string
+        status:
+          type: string
+          enum: [taken, missed, pending]
+        takenAt:
+          type: ["string", "null"]
+        drug:
+          type: ["string", "null"]
+        dose:
+          type: ["string", "null"]
+      required: [id, medicationId, patientId, date, timeSlot, status]
+
+    AdherenceInput:
+      type: object
+      properties:
+        medicationId:
+          type: integer
+        patientId:
+          type: integer
+        date:
+          type: string
+        timeSlot:
+          type: string
+        status:
+          type: string
+          enum: [taken, missed, pending]
+      required: [medicationId, patientId, date, timeSlot, status]
+
+    AdherenceStats:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        adherenceRate:
+          type: number
+        takenDoses:
+          type: integer
+        missedDoses:
+          type: integer
+        pendingDoses:
+          type: integer
+        totalDoses:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [green, yellow, red]
+        dailyBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/DailyBreakdown"
+      required: [patientId, adherenceRate, takenDoses, missedDoses, pendingDoses, totalDoses, riskLevel, dailyBreakdown]
+
+    DailyBreakdown:
+      type: object
+      properties:
+        date:
+          type: string
+        taken:
+          type: integer
+        missed:
+          type: integer
+        pending:
+          type: integer
+        total:
+          type: integer
+      required: [date, taken, missed, pending, total]
+
+    DoseSlot:
+      type: object
+      properties:
+        id:
+          type: ["integer", "null"]
+        medicationId:
+          type: integer
+        drug:
+          type: string
+        dose:
+          type: string
+        timeSlot:
+          type: string
+        status:
+          type: string
+          enum: [taken, missed, pending]
+        logId:
+          type: ["integer", "null"]
+      required: [medicationId, drug, dose, timeSlot, status]
+
+    DashboardStats:
+      type: object
+      properties:
+        totalPatients:
+          type: integer
+        highRiskPatients:
+          type: integer
+        mediumRiskPatients:
+          type: integer
+        lowRiskPatients:
+          type: integer
+        overallAdherenceRate:
+          type: number
+        totalDosesToday:
+          type: integer
+        dosesTakenToday:
+          type: integer
+      required: [totalPatients, highRiskPatients, mediumRiskPatients, lowRiskPatients, overallAdherenceRate, totalDosesToday, dosesTakenToday]
+
+    PatientAlert:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        patientName:
+          type: string
+        riskLevel:
+          type: string
+          enum: [yellow, red]
+        adherenceRate:
+          type: number
+        missedDoses:
+          type: integer
+        message:
+          type: string
+      required: [patientId, patientName, riskLevel, adherenceRate, missedDoses, message]
