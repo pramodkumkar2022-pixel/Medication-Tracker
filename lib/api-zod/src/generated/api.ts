@@ -349,6 +349,145 @@ export const GetTodayScheduleResponse = zod.array(GetTodayScheduleResponseItem)
 
 
 /**
+ * @summary Get medical record for a patient
+ */
+export const GetMedicalRecordParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const GetMedicalRecordResponse = zod.object({
+  "id": zod.number(),
+  "patientId": zod.number(),
+  "allergies": zod.string(),
+  "pastDiagnoses": zod.string(),
+  "currentMedications": zod.string(),
+  "surgicalHistory": zod.string(),
+  "familyHistory": zod.string(),
+  "doctorNotes": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Create or update medical record
+ */
+export const UpsertMedicalRecordParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const UpsertMedicalRecordBody = zod.object({
+  "allergies": zod.string().optional(),
+  "pastDiagnoses": zod.string().optional(),
+  "currentMedications": zod.string().optional(),
+  "surgicalHistory": zod.string().optional(),
+  "familyHistory": zod.string().optional(),
+  "doctorNotes": zod.string().optional()
+})
+
+export const UpsertMedicalRecordResponse = zod.object({
+  "id": zod.number(),
+  "patientId": zod.number(),
+  "allergies": zod.string(),
+  "pastDiagnoses": zod.string(),
+  "currentMedications": zod.string(),
+  "surgicalHistory": zod.string(),
+  "familyHistory": zod.string(),
+  "doctorNotes": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary List symptom logs for a patient
+ */
+export const ListSymptomLogsParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const ListSymptomLogsResponseItem = zod.object({
+  "id": zod.number(),
+  "patientId": zod.number(),
+  "symptoms": zod.string(),
+  "severity": zod.number(),
+  "notes": zod.string(),
+  "flaggedConditions": zod.array(zod.string()),
+  "createdAt": zod.string()
+})
+export const ListSymptomLogsResponse = zod.array(ListSymptomLogsResponseItem)
+
+
+/**
+ * @summary Add a symptom log entry
+ */
+export const AddSymptomLogParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const AddSymptomLogBody = zod.object({
+  "patientId": zod.number(),
+  "symptoms": zod.string(),
+  "severity": zod.number(),
+  "notes": zod.string().optional()
+})
+
+
+/**
+ * @summary List messages for a patient thread
+ */
+export const ListMessagesParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const ListMessagesResponseItem = zod.object({
+  "id": zod.number(),
+  "patientId": zod.number(),
+  "senderRole": zod.enum(['doctor', 'patient']),
+  "senderName": zod.string(),
+  "content": zod.string(),
+  "isRead": zod.boolean(),
+  "createdAt": zod.string()
+})
+export const ListMessagesResponse = zod.array(ListMessagesResponseItem)
+
+
+/**
+ * @summary Send a message
+ */
+export const SendMessageParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const SendMessageBody = zod.object({
+  "patientId": zod.number(),
+  "senderRole": zod.enum(['doctor', 'patient']),
+  "senderName": zod.string(),
+  "content": zod.string()
+})
+
+
+/**
+ * @summary Mark all messages as read for a patient thread
+ */
+export const MarkMessagesReadParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const MarkMessagesReadResponse = zod.object({
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Get unread message counts per patient
+ */
+export const GetUnreadCountsResponseItem = zod.object({
+  "patientId": zod.number(),
+  "unread": zod.number()
+})
+export const GetUnreadCountsResponse = zod.array(GetUnreadCountsResponseItem)
+
+
+/**
  * @summary Get dashboard summary stats
  */
 export const GetDashboardStatsResponse = zod.object({

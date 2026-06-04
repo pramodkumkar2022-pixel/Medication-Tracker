@@ -1,0 +1,2 @@
+- [Replit iframe auth](replit-iframe-auth.md) — cookie-session blocked in Replit preview iframe; use localStorage + React context for auth instead.
+- [Orval codegen collision fix](orval-codegen-fix.md) — query-param Params types collide between generated/api and generated/types barrel; fix by removing schemas option and creating empty stub types/index.ts post-codegen.

@@ -241,6 +241,82 @@ export interface PatientAlert {
   message: string;
 }
 
+export interface MedicalRecord {
+  id: number;
+  patientId: number;
+  allergies: string;
+  pastDiagnoses: string;
+  currentMedications: string;
+  surgicalHistory: string;
+  familyHistory: string;
+  doctorNotes: string;
+  updatedAt: string;
+}
+
+export interface MedicalRecordInput {
+  allergies?: string;
+  pastDiagnoses?: string;
+  currentMedications?: string;
+  surgicalHistory?: string;
+  familyHistory?: string;
+  doctorNotes?: string;
+}
+
+export interface SymptomLog {
+  id: number;
+  patientId: number;
+  symptoms: string;
+  severity: number;
+  notes: string;
+  flaggedConditions: string[];
+  createdAt: string;
+}
+
+export interface SymptomLogInput {
+  patientId: number;
+  symptoms: string;
+  severity: number;
+  notes?: string;
+}
+
+export type MessageSenderRole = typeof MessageSenderRole[keyof typeof MessageSenderRole];
+
+
+export const MessageSenderRole = {
+  doctor: 'doctor',
+  patient: 'patient',
+} as const;
+
+export interface Message {
+  id: number;
+  patientId: number;
+  senderRole: MessageSenderRole;
+  senderName: string;
+  content: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export type MessageInputSenderRole = typeof MessageInputSenderRole[keyof typeof MessageInputSenderRole];
+
+
+export const MessageInputSenderRole = {
+  doctor: 'doctor',
+  patient: 'patient',
+} as const;
+
+export interface MessageInput {
+  patientId: number;
+  senderRole: MessageInputSenderRole;
+  senderName: string;
+  content: string;
+}
+
+export interface UnreadCount {
+  patientId: number;
+  unread: number;
+}
+
 export type ListMedicationsParams = {
 patientId?: number;
 };

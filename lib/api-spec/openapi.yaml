@@ -19,6 +19,12 @@ tags:
     description: Adherence tracking
   - name: dashboard
     description: Dashboard summaries
+  - name: records
+    description: Medical records
+  - name: symptoms
+    description: Symptom logs
+  - name: messages
+    description: Patient-doctor messaging
 
 paths:
   /healthz:
@@ -405,6 +411,170 @@ paths:
                 items:
                   $ref: "#/components/schemas/DoseSlot"
 
+  /records/{patientId}:
+    get:
+      operationId: getMedicalRecord
+      tags: [records]
+      summary: Get medical record for a patient
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Medical record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicalRecord"
+    put:
+      operationId: upsertMedicalRecord
+      tags: [records]
+      summary: Create or update medical record
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MedicalRecordInput"
+      responses:
+        "200":
+          description: Upserted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MedicalRecord"
+
+  /symptoms/{patientId}:
+    get:
+      operationId: listSymptomLogs
+      tags: [symptoms]
+      summary: List symptom logs for a patient
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Symptom logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SymptomLog"
+    post:
+      operationId: addSymptomLog
+      tags: [symptoms]
+      summary: Add a symptom log entry
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SymptomLogInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SymptomLog"
+
+  /messages/{patientId}:
+    get:
+      operationId: listMessages
+      tags: [messages]
+      summary: List messages for a patient thread
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+    post:
+      operationId: sendMessage
+      tags: [messages]
+      summary: Send a message
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "201":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /messages/{patientId}/read:
+    post:
+      operationId: markMessagesRead
+      tags: [messages]
+      summary: Mark all messages as read for a patient thread
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /messages/unread:
+    get:
+      operationId: getUnreadCounts
+      tags: [messages]
+      summary: Get unread message counts per patient
+      responses:
+        "200":
+          description: Unread counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UnreadCount"
+
   /dashboard/stats:
     get:
       operationId: getDashboardStats
@@ -739,3 +909,119 @@ components:
         message:
           type: string
       required: [patientId, patientName, riskLevel, adherenceRate, missedDoses, message]
+
+    MedicalRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        allergies:
+          type: string
+        pastDiagnoses:
+          type: string
+        currentMedications:
+          type: string
+        surgicalHistory:
+          type: string
+        familyHistory:
+          type: string
+        doctorNotes:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, patientId, allergies, pastDiagnoses, currentMedications, surgicalHistory, familyHistory, doctorNotes, updatedAt]
+
+    MedicalRecordInput:
+      type: object
+      properties:
+        allergies:
+          type: string
+        pastDiagnoses:
+          type: string
+        currentMedications:
+          type: string
+        surgicalHistory:
+          type: string
+        familyHistory:
+          type: string
+        doctorNotes:
+          type: string
+
+    SymptomLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        symptoms:
+          type: string
+        severity:
+          type: integer
+        notes:
+          type: string
+        flaggedConditions:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+      required: [id, patientId, symptoms, severity, notes, flaggedConditions, createdAt]
+
+    SymptomLogInput:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        symptoms:
+          type: string
+        severity:
+          type: integer
+        notes:
+          type: string
+      required: [patientId, symptoms, severity]
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        senderRole:
+          type: string
+          enum: [doctor, patient]
+        senderName:
+          type: string
+        content:
+          type: string
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+      required: [id, patientId, senderRole, senderName, content, isRead, createdAt]
+
+    MessageInput:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        senderRole:
+          type: string
+          enum: [doctor, patient]
+        senderName:
+          type: string
+        content:
+          type: string
+      required: [patientId, senderRole, senderName, content]
+
+    UnreadCount:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        unread:
+          type: integer
+      required: [patientId, unread]

@@ -1,15 +1,29 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { useLogout } from "@workspace/api-client-react";
-import { LayoutDashboard, Users, UserCheck, LogOut } from "lucide-react";
+import { useLogout, useGetUnreadCounts, getGetUnreadCountsQueryKey } from "@workspace/api-client-react";
+import { LayoutDashboard, Users, UserCheck, LogOut, ChevronLeft, ChevronRight, MessageSquare } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location, setLocation] = useLocation();
   const { user, logout: clearUser } = useAuth();
   const logoutMutation = useLogout();
+  
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    return localStorage.getItem("sidebar_collapsed") === "true";
+  });
 
-  React.useEffect(() => {
+  useEffect(() => {
+    localStorage.setItem("sidebar_collapsed", String(isCollapsed));
+  }, [isCollapsed]);
+
+  const { data: unreadCounts } = useGetUnreadCounts({
+    query: { enabled: !!user, queryKey: getGetUnreadCountsQueryKey() }
+  });
+  
+  const totalUnread = unreadCounts?.reduce((sum, item) => sum + item.unread, 0) || 0;
+
+  useEffect(() => {
     if (!user) {
       setLocation("/login");
     }
@@ -32,40 +46,60 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { path: "/patients", label: "Patients", icon: Users },
     { path: "/patient-view", label: "Patient View", icon: UserCheck },
+    { path: "/messages/1", label: "Messages", icon: MessageSquare, badge: totalUnread > 0 ? totalUnread : undefined },
   ];
 
   return (
     <div className="min-h-screen flex bg-muted/20">
-      <aside className="w-64 bg-primary text-primary-foreground flex flex-col shrink-0">
-        <div className="h-16 flex items-center px-6 font-bold text-xl border-b border-primary-foreground/10 tracking-tight">
-          MedTrack
+      <aside className={`bg-primary text-primary-foreground flex flex-col shrink-0 transition-all duration-200 ${isCollapsed ? 'w-16' : 'w-64'}`}>
+        <div className="h-16 flex items-center justify-between px-4 font-bold text-xl border-b border-primary-foreground/10 tracking-tight">
+          {!isCollapsed && <span className="truncate">MedTrack</span>}
+          <button 
+            onClick={() => setIsCollapsed(!isCollapsed)} 
+            className={`p-1.5 hover:bg-primary-foreground/20 rounded-md transition-colors ${isCollapsed ? 'mx-auto' : ''}`}
+          >
+            {isCollapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
+          </button>
         </div>
         <nav className="flex-1 py-4 flex flex-col gap-1 px-3">
-          {navItems.map(({ path, label, icon: Icon }) => (
-            <button
-              key={path}
-              onClick={() => setLocation(path)}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                location === path
-                  ? "bg-primary-foreground/20"
-                  : "hover:bg-primary-foreground/10"
-              }`}
-              data-testid={`nav-${label.toLowerCase().replace(" ", "-")}`}
-            >
-              <Icon className="h-4 w-4" /> {label}
-            </button>
-          ))}
+          {navItems.map(({ path, label, icon: Icon, badge }) => {
+            const isActive = location === path || (path.startsWith("/messages") && location.startsWith("/messages"));
+            return (
+              <button
+                key={label}
+                onClick={() => setLocation(path)}
+                className={`flex items-center gap-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
+                  isCollapsed ? 'justify-center px-0' : 'px-3'
+                } ${
+                  isActive
+                    ? "bg-primary-foreground/20"
+                    : "hover:bg-primary-foreground/10"
+                }`}
+                title={isCollapsed ? label : undefined}
+              >
+                <div className="relative flex items-center justify-center">
+                  <Icon className="h-5 w-5" />
+                  {badge !== undefined && (
+                    <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full font-bold">
+                      {badge > 99 ? '99+' : badge}
+                    </span>
+                  )}
+                </div>
+                {!isCollapsed && <span>{label}</span>}
+              </button>
+            );
+          })}
         </nav>
         <div className="p-4 border-t border-primary-foreground/10">
-          <div className="flex items-center justify-between">
-            <div className="text-sm font-medium truncate px-2">{user.name}</div>
+          <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
+            {!isCollapsed && <div className="text-sm font-medium truncate px-2">{user.name}</div>}
             <button
               onClick={handleLogout}
               className="p-2 hover:bg-primary-foreground/10 rounded-md transition-colors"
               title="Logout"
               data-testid="button-logout"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-5 w-5" />
             </button>
           </div>
         </div>

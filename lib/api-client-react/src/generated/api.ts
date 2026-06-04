@@ -32,15 +32,22 @@ import type {
   ListAdherenceParams,
   ListMedicationsParams,
   LoginInput,
+  MedicalRecord,
+  MedicalRecordInput,
   Medication,
   MedicationInput,
   MedicationUpdate,
+  Message,
+  MessageInput,
   MessageResponse,
   Patient,
   PatientAlert,
   PatientInput,
   PatientRisk,
-  PatientUpdate
+  PatientUpdate,
+  SymptomLog,
+  SymptomLogInput,
+  UnreadCount
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1547,6 +1554,600 @@ export function useGetTodaySchedule<TData = Awaited<ReturnType<typeof getTodaySc
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetTodayScheduleQueryOptions(patientId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetMedicalRecordUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/records/${patientId}`
+}
+
+/**
+ * @summary Get medical record for a patient
+ */
+export const getMedicalRecord = async (patientId: number, options?: RequestInit): Promise<MedicalRecord> => {
+
+  return customFetch<MedicalRecord>(getGetMedicalRecordUrl(patientId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMedicalRecordQueryKey = (patientId: number,) => {
+    return [
+    `/api/records/${patientId}`
+    ] as const;
+    }
+
+
+export const getGetMedicalRecordQueryOptions = <TData = Awaited<ReturnType<typeof getMedicalRecord>>, TError = ErrorType<unknown>>(patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMedicalRecord>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMedicalRecordQueryKey(patientId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMedicalRecord>>> = ({ signal }) => getMedicalRecord(patientId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(patientId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMedicalRecord>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMedicalRecordQueryResult = NonNullable<Awaited<ReturnType<typeof getMedicalRecord>>>
+export type GetMedicalRecordQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get medical record for a patient
+ */
+
+export function useGetMedicalRecord<TData = Awaited<ReturnType<typeof getMedicalRecord>>, TError = ErrorType<unknown>>(
+ patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMedicalRecord>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMedicalRecordQueryOptions(patientId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpsertMedicalRecordUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/records/${patientId}`
+}
+
+/**
+ * @summary Create or update medical record
+ */
+export const upsertMedicalRecord = async (patientId: number,
+    medicalRecordInput: MedicalRecordInput, options?: RequestInit): Promise<MedicalRecord> => {
+
+  return customFetch<MedicalRecord>(getUpsertMedicalRecordUrl(patientId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      medicalRecordInput,)
+  }
+);}
+
+
+
+
+export const getUpsertMedicalRecordMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertMedicalRecord>>, TError,{patientId: number;data: BodyType<MedicalRecordInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertMedicalRecord>>, TError,{patientId: number;data: BodyType<MedicalRecordInput>}, TContext> => {
+
+const mutationKey = ['upsertMedicalRecord'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertMedicalRecord>>, {patientId: number;data: BodyType<MedicalRecordInput>}> = (props) => {
+          const {patientId,data} = props ?? {};
+
+          return  upsertMedicalRecord(patientId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertMedicalRecordMutationResult = NonNullable<Awaited<ReturnType<typeof upsertMedicalRecord>>>
+    export type UpsertMedicalRecordMutationBody = BodyType<MedicalRecordInput>
+    export type UpsertMedicalRecordMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create or update medical record
+ */
+export const useUpsertMedicalRecord = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertMedicalRecord>>, TError,{patientId: number;data: BodyType<MedicalRecordInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof upsertMedicalRecord>>,
+        TError,
+        {patientId: number;data: BodyType<MedicalRecordInput>},
+        TContext
+      > => {
+      return useMutation(getUpsertMedicalRecordMutationOptions(options));
+    }
+
+export const getListSymptomLogsUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/symptoms/${patientId}`
+}
+
+/**
+ * @summary List symptom logs for a patient
+ */
+export const listSymptomLogs = async (patientId: number, options?: RequestInit): Promise<SymptomLog[]> => {
+
+  return customFetch<SymptomLog[]>(getListSymptomLogsUrl(patientId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSymptomLogsQueryKey = (patientId: number,) => {
+    return [
+    `/api/symptoms/${patientId}`
+    ] as const;
+    }
+
+
+export const getListSymptomLogsQueryOptions = <TData = Awaited<ReturnType<typeof listSymptomLogs>>, TError = ErrorType<unknown>>(patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSymptomLogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSymptomLogsQueryKey(patientId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSymptomLogs>>> = ({ signal }) => listSymptomLogs(patientId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(patientId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSymptomLogs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSymptomLogsQueryResult = NonNullable<Awaited<ReturnType<typeof listSymptomLogs>>>
+export type ListSymptomLogsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List symptom logs for a patient
+ */
+
+export function useListSymptomLogs<TData = Awaited<ReturnType<typeof listSymptomLogs>>, TError = ErrorType<unknown>>(
+ patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSymptomLogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSymptomLogsQueryOptions(patientId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAddSymptomLogUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/symptoms/${patientId}`
+}
+
+/**
+ * @summary Add a symptom log entry
+ */
+export const addSymptomLog = async (patientId: number,
+    symptomLogInput: SymptomLogInput, options?: RequestInit): Promise<SymptomLog> => {
+
+  return customFetch<SymptomLog>(getAddSymptomLogUrl(patientId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      symptomLogInput,)
+  }
+);}
+
+
+
+
+export const getAddSymptomLogMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addSymptomLog>>, TError,{patientId: number;data: BodyType<SymptomLogInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addSymptomLog>>, TError,{patientId: number;data: BodyType<SymptomLogInput>}, TContext> => {
+
+const mutationKey = ['addSymptomLog'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addSymptomLog>>, {patientId: number;data: BodyType<SymptomLogInput>}> = (props) => {
+          const {patientId,data} = props ?? {};
+
+          return  addSymptomLog(patientId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddSymptomLogMutationResult = NonNullable<Awaited<ReturnType<typeof addSymptomLog>>>
+    export type AddSymptomLogMutationBody = BodyType<SymptomLogInput>
+    export type AddSymptomLogMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Add a symptom log entry
+ */
+export const useAddSymptomLog = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addSymptomLog>>, TError,{patientId: number;data: BodyType<SymptomLogInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addSymptomLog>>,
+        TError,
+        {patientId: number;data: BodyType<SymptomLogInput>},
+        TContext
+      > => {
+      return useMutation(getAddSymptomLogMutationOptions(options));
+    }
+
+export const getListMessagesUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/messages/${patientId}`
+}
+
+/**
+ * @summary List messages for a patient thread
+ */
+export const listMessages = async (patientId: number, options?: RequestInit): Promise<Message[]> => {
+
+  return customFetch<Message[]>(getListMessagesUrl(patientId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMessagesQueryKey = (patientId: number,) => {
+    return [
+    `/api/messages/${patientId}`
+    ] as const;
+    }
+
+
+export const getListMessagesQueryOptions = <TData = Awaited<ReturnType<typeof listMessages>>, TError = ErrorType<unknown>>(patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMessages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMessagesQueryKey(patientId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMessages>>> = ({ signal }) => listMessages(patientId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(patientId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMessages>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMessagesQueryResult = NonNullable<Awaited<ReturnType<typeof listMessages>>>
+export type ListMessagesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List messages for a patient thread
+ */
+
+export function useListMessages<TData = Awaited<ReturnType<typeof listMessages>>, TError = ErrorType<unknown>>(
+ patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMessages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMessagesQueryOptions(patientId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSendMessageUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/messages/${patientId}`
+}
+
+/**
+ * @summary Send a message
+ */
+export const sendMessage = async (patientId: number,
+    messageInput: MessageInput, options?: RequestInit): Promise<Message> => {
+
+  return customFetch<Message>(getSendMessageUrl(patientId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      messageInput,)
+  }
+);}
+
+
+
+
+export const getSendMessageMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendMessage>>, TError,{patientId: number;data: BodyType<MessageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendMessage>>, TError,{patientId: number;data: BodyType<MessageInput>}, TContext> => {
+
+const mutationKey = ['sendMessage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendMessage>>, {patientId: number;data: BodyType<MessageInput>}> = (props) => {
+          const {patientId,data} = props ?? {};
+
+          return  sendMessage(patientId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendMessageMutationResult = NonNullable<Awaited<ReturnType<typeof sendMessage>>>
+    export type SendMessageMutationBody = BodyType<MessageInput>
+    export type SendMessageMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Send a message
+ */
+export const useSendMessage = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendMessage>>, TError,{patientId: number;data: BodyType<MessageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendMessage>>,
+        TError,
+        {patientId: number;data: BodyType<MessageInput>},
+        TContext
+      > => {
+      return useMutation(getSendMessageMutationOptions(options));
+    }
+
+export const getMarkMessagesReadUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/messages/${patientId}/read`
+}
+
+/**
+ * @summary Mark all messages as read for a patient thread
+ */
+export const markMessagesRead = async (patientId: number, options?: RequestInit): Promise<MessageResponse> => {
+
+  return customFetch<MessageResponse>(getMarkMessagesReadUrl(patientId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getMarkMessagesReadMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markMessagesRead>>, TError,{patientId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markMessagesRead>>, TError,{patientId: number}, TContext> => {
+
+const mutationKey = ['markMessagesRead'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markMessagesRead>>, {patientId: number}> = (props) => {
+          const {patientId} = props ?? {};
+
+          return  markMessagesRead(patientId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkMessagesReadMutationResult = NonNullable<Awaited<ReturnType<typeof markMessagesRead>>>
+
+    export type MarkMessagesReadMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Mark all messages as read for a patient thread
+ */
+export const useMarkMessagesRead = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markMessagesRead>>, TError,{patientId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markMessagesRead>>,
+        TError,
+        {patientId: number},
+        TContext
+      > => {
+      return useMutation(getMarkMessagesReadMutationOptions(options));
+    }
+
+export const getGetUnreadCountsUrl = () => {
+
+
+
+
+  return `/api/messages/unread`
+}
+
+/**
+ * @summary Get unread message counts per patient
+ */
+export const getUnreadCounts = async ( options?: RequestInit): Promise<UnreadCount[]> => {
+
+  return customFetch<UnreadCount[]>(getGetUnreadCountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetUnreadCountsQueryKey = () => {
+    return [
+    `/api/messages/unread`
+    ] as const;
+    }
+
+
+export const getGetUnreadCountsQueryOptions = <TData = Awaited<ReturnType<typeof getUnreadCounts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUnreadCounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetUnreadCountsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUnreadCounts>>> = ({ signal }) => getUnreadCounts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUnreadCounts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetUnreadCountsQueryResult = NonNullable<Awaited<ReturnType<typeof getUnreadCounts>>>
+export type GetUnreadCountsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get unread message counts per patient
+ */
+
+export function useGetUnreadCounts<TData = Awaited<ReturnType<typeof getUnreadCounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUnreadCounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetUnreadCountsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

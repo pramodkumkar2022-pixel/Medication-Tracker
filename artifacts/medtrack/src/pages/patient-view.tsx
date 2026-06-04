@@ -6,20 +6,25 @@ import {
   useListPatients, 
   useGetTodaySchedule, 
   useLogAdherence,
+  useAddSymptomLog,
+  useListSymptomLogs,
   getGetTodayScheduleQueryKey,
-  getGetPatientQueryKey
+  getGetPatientQueryKey,
+  getListSymptomLogsQueryKey
 } from "@workspace/api-client-react";
-import { Loader2, CheckCircle, Clock, XCircle, Pill } from "lucide-react";
+import { Loader2, CheckCircle, Clock, XCircle, Pill, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 
 export function PatientView() {
   const { data: patients, isLoading: patientsLoading } = useListPatients();
   const [selectedPatientId, setSelectedPatientId] = useState<number | null>(null);
 
-  // If we have patients and none is selected, default to the first one
   React.useEffect(() => {
     if (patients && patients.length > 0 && selectedPatientId === null) {
       setSelectedPatientId(patients[0].id);
@@ -32,7 +37,7 @@ export function PatientView() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Patient Portal</h1>
-            <p className="text-muted-foreground mt-1">Daily medication checklist and schedule.</p>
+            <p className="text-muted-foreground mt-1">Daily medication checklist and symptom logging.</p>
           </div>
           
           <div className="w-64 shrink-0">
@@ -54,7 +59,10 @@ export function PatientView() {
         </div>
 
         {selectedPatientId ? (
-          <DailySchedule patientId={selectedPatientId} />
+          <div className="space-y-8">
+            <DailySchedule patientId={selectedPatientId} />
+            <SymptomLogSection patientId={selectedPatientId} />
+          </div>
         ) : (
           <div className="text-center py-12 text-muted-foreground border rounded-lg bg-muted/20">
             {patientsLoading ? <Loader2 className="h-6 w-6 animate-spin mx-auto" /> : "Please select a patient to view their schedule."}
@@ -117,11 +125,11 @@ function DailySchedule({ patientId }: { patientId: number }) {
     );
   }
 
-  // Group schedule by time
   const timeSlots = [...new Set(schedule.map(s => s.timeSlot))].sort();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold tracking-tight">Today's Schedule</h2>
       {timeSlots.map(time => {
         const medsAtTime = schedule.filter(s => s.timeSlot === time);
         return (
@@ -186,6 +194,139 @@ function DailySchedule({ patientId }: { patientId: number }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function SymptomLogSection({ patientId }: { patientId: number }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const addSymptom = useAddSymptomLog();
+
+  const [formData, setFormData] = useState({
+    symptoms: "",
+    severity: 1,
+    notes: ""
+  });
+
+  const { data: recentLogs } = useListSymptomLogs(patientId, {
+    query: { enabled: !!patientId, queryKey: getListSymptomLogsQueryKey(patientId) }
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.symptoms.trim()) return;
+
+    addSymptom.mutate({
+      patientId,
+      data: {
+        patientId,
+        symptoms: formData.symptoms,
+        severity: formData.severity,
+        notes: formData.notes
+      }
+    }, {
+      onSuccess: () => {
+        toast({ title: "Success", description: "Symptoms logged successfully." });
+        setFormData({ symptoms: "", severity: 1, notes: "" });
+        queryClient.invalidateQueries({ queryKey: getListSymptomLogsQueryKey(patientId) });
+      },
+      onError: () => {
+        toast({ title: "Error", description: "Failed to log symptoms.", variant: "destructive" });
+      }
+    });
+  };
+
+  const recent = recentLogs?.slice(0, 5) || [];
+  const hasAlert = recent.some(log => log.flaggedConditions && log.flaggedConditions.length > 0);
+
+  return (
+    <div className="space-y-6 pt-4 border-t">
+      <h2 className="text-2xl font-bold tracking-tight">Log Symptoms</h2>
+      
+      <Card className="border-primary/10">
+        <CardContent className="p-6">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="space-y-2">
+              <Label>Describe your symptoms</Label>
+              <Textarea 
+                value={formData.symptoms}
+                onChange={(e) => setFormData(p => ({ ...p, symptoms: e.target.value }))}
+                placeholder="How are you feeling today?"
+                required
+                className="resize-none"
+              />
+            </div>
+            
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <Label>Severity</Label>
+                <span className="font-semibold text-primary">{formData.severity} / 5</span>
+              </div>
+              <Slider
+                value={[formData.severity]}
+                min={1}
+                max={5}
+                step={1}
+                onValueChange={(val) => setFormData(p => ({ ...p, severity: val[0] }))}
+              />
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>1 - Mild</span>
+                <span>3 - Moderate</span>
+                <span>5 - Severe</span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Additional notes (optional)</Label>
+              <Textarea 
+                value={formData.notes}
+                onChange={(e) => setFormData(p => ({ ...p, notes: e.target.value }))}
+                placeholder="Any other details..."
+                className="resize-none min-h-[80px]"
+              />
+            </div>
+
+            <Button type="submit" disabled={!formData.symptoms.trim() || addSymptom.isPending} className="w-full sm:w-auto">
+              {addSymptom.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Submit Log
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      {hasAlert && (
+        <div className="bg-red-50 border border-red-200 text-red-800 rounded-lg p-4 flex items-start gap-3 dark:bg-red-950/30 dark:border-red-900 dark:text-red-200">
+          <AlertCircle className="h-5 w-5 mt-0.5 shrink-0 text-red-600 dark:text-red-400" />
+          <div>
+            <h4 className="font-semibold">Your doctor has been notified of potential concerns</h4>
+            <p className="text-sm mt-1">Based on your recent symptom reports, we have alerted your healthcare provider. Please contact emergency services if you need immediate assistance.</p>
+          </div>
+        </div>
+      )}
+
+      {recent.length > 0 && (
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold">Recent Logs</h3>
+          <div className="grid gap-3">
+            {recent.map(log => (
+              <div key={log.id} className="p-4 rounded-lg bg-muted/30 border text-sm flex flex-col gap-2">
+                <div className="flex justify-between items-start">
+                  <span className="font-medium">{new Date(log.createdAt).toLocaleString()}</span>
+                  <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                    log.severity <= 2 ? 'bg-green-100 text-green-800' :
+                    log.severity === 3 ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-red-100 text-red-800'
+                  }`}>
+                    Sev: {log.severity}
+                  </span>
+                </div>
+                <p>{log.symptoms}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

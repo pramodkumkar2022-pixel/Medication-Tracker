@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { AppLayout } from "@/components/layout/app-layout";
-import { useParams } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { 
   useGetPatient, 
   useListMedications, 
@@ -10,17 +10,22 @@ import {
   getGetPatientQueryKey,
   getListMedicationsQueryKey,
   getFetchAdherenceStatsQueryKey,
-  getListPatientsQueryKey
+  getListPatientsQueryKey,
+  useGetMedicalRecord,
+  useListSymptomLogs,
+  useUpsertMedicalRecord,
+  getGetMedicalRecordQueryKey,
+  getListSymptomLogsQueryKey
 } from "@workspace/api-client-react";
-import { Loader2, ArrowLeft, Plus, Pill, Clock, Trash2, Calendar } from "lucide-react";
+import { Loader2, ArrowLeft, Plus, Pill, Clock, Trash2, Calendar, Save, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Link, useLocation } from "wouter";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -81,9 +86,9 @@ export function PatientDetail() {
   };
 
   const getRiskBadge = (level: string | null | undefined, rate?: number | null) => {
-    if (level === 'green' || (rate && rate >= 85)) return <Badge className="bg-green-600 hover:bg-green-700 border-none">Low Risk</Badge>;
-    if (level === 'yellow' || (rate && rate >= 60)) return <Badge className="bg-yellow-500 hover:bg-yellow-600 border-none">Medium Risk</Badge>;
-    return <Badge className="bg-red-600 hover:bg-red-700 border-none">High Risk</Badge>;
+    if (level === 'green' || (rate && rate >= 85)) return <Badge className="bg-green-600 hover:bg-green-700 border-none text-white">Low Risk</Badge>;
+    if (level === 'yellow' || (rate && rate >= 60)) return <Badge className="bg-yellow-500 hover:bg-yellow-600 border-none text-white">Medium Risk</Badge>;
+    return <Badge className="bg-red-600 hover:bg-red-700 border-none text-white">High Risk</Badge>;
   };
 
   return (
@@ -106,10 +111,11 @@ export function PatientDetail() {
         </div>
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 mb-6 bg-muted/50 p-1">
-            <TabsTrigger value="profile">Profile & Details</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-4 mb-6 bg-muted/50 p-1">
+            <TabsTrigger value="profile">Profile</TabsTrigger>
             <TabsTrigger value="medications">Medications</TabsTrigger>
-            <TabsTrigger value="adherence">Adherence History</TabsTrigger>
+            <TabsTrigger value="adherence">Adherence</TabsTrigger>
+            <TabsTrigger value="history">Medical History</TabsTrigger>
           </TabsList>
           
           <TabsContent value="profile" className="space-y-4">
@@ -216,9 +222,201 @@ export function PatientDetail() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          <TabsContent value="history" className="space-y-6">
+            <MedicalHistorySection patientId={patientId} />
+            <SymptomLogFeed patientId={patientId} />
+          </TabsContent>
         </Tabs>
       </div>
     </AppLayout>
+  );
+}
+
+function MedicalHistorySection({ patientId }: { patientId: number }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const upsertRecord = useUpsertMedicalRecord();
+
+  const { data: record, isLoading } = useGetMedicalRecord(patientId, {
+    query: { enabled: !!patientId, queryKey: getGetMedicalRecordQueryKey(patientId) }
+  });
+
+  const [formData, setFormData] = useState({
+    allergies: "",
+    pastDiagnoses: "",
+    currentMedications: "",
+    surgicalHistory: "",
+    familyHistory: "",
+    doctorNotes: ""
+  });
+
+  useEffect(() => {
+    if (record) {
+      setFormData({
+        allergies: record.allergies || "",
+        pastDiagnoses: record.pastDiagnoses || "",
+        currentMedications: record.currentMedications || "",
+        surgicalHistory: record.surgicalHistory || "",
+        familyHistory: record.familyHistory || "",
+        doctorNotes: record.doctorNotes || ""
+      });
+    }
+  }, [record]);
+
+  const handleSave = () => {
+    upsertRecord.mutate({
+      patientId,
+      data: formData
+    }, {
+      onSuccess: () => {
+        toast({ title: "Success", description: "Medical records updated." });
+        queryClient.invalidateQueries({ queryKey: getGetMedicalRecordQueryKey(patientId) });
+      },
+      onError: () => {
+        toast({ title: "Error", description: "Failed to update medical records.", variant: "destructive" });
+      }
+    });
+  };
+
+  if (isLoading) {
+    return <div className="p-8 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto text-primary" /></div>;
+  }
+
+  return (
+    <Card className="border-primary/20">
+      <CardHeader className="bg-primary/5 pb-4">
+        <CardTitle className="flex items-center gap-2">
+          Doctor Records
+          <Badge variant="outline" className="ml-2 bg-background">Edit Only</Badge>
+        </CardTitle>
+        <CardDescription>Comprehensive clinical history and notes.</CardDescription>
+      </CardHeader>
+      <CardContent className="p-6 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Allergies (Drugs, Foods, Environmental)</Label>
+            <Textarea 
+              value={formData.allergies} 
+              onChange={e => setFormData(p => ({ ...p, allergies: e.target.value }))}
+              placeholder="E.g., Penicillin, Peanuts..."
+              className="resize-none"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Past Diagnoses</Label>
+            <Textarea 
+              value={formData.pastDiagnoses} 
+              onChange={e => setFormData(p => ({ ...p, pastDiagnoses: e.target.value }))}
+              placeholder="Previous medical conditions..."
+              className="resize-none"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Current Medications (Non-MedTrack)</Label>
+            <Textarea 
+              value={formData.currentMedications} 
+              onChange={e => setFormData(p => ({ ...p, currentMedications: e.target.value }))}
+              placeholder="Over-the-counter or other prescriptions..."
+              className="resize-none"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Surgical History</Label>
+            <Textarea 
+              value={formData.surgicalHistory} 
+              onChange={e => setFormData(p => ({ ...p, surgicalHistory: e.target.value }))}
+              placeholder="Past surgeries and dates..."
+              className="resize-none"
+            />
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <Label>Family History</Label>
+            <Textarea 
+              value={formData.familyHistory} 
+              onChange={e => setFormData(p => ({ ...p, familyHistory: e.target.value }))}
+              placeholder="Relevant genetic or familial conditions..."
+              className="resize-none"
+            />
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <Label>Clinical Notes</Label>
+            <Textarea 
+              value={formData.doctorNotes} 
+              onChange={e => setFormData(p => ({ ...p, doctorNotes: e.target.value }))}
+              placeholder="Private observations..."
+              className="min-h-[100px]"
+            />
+          </div>
+        </div>
+        <div className="pt-4 flex justify-end">
+          <Button onClick={handleSave} disabled={upsertRecord.isPending} className="gap-2">
+            {upsertRecord.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Save Records
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SymptomLogFeed({ patientId }: { patientId: number }) {
+  const { data: logs, isLoading } = useListSymptomLogs(patientId, {
+    query: { enabled: !!patientId, queryKey: getListSymptomLogsQueryKey(patientId) }
+  });
+
+  if (isLoading) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Patient History Feed</CardTitle>
+        <CardDescription>Symptom reports submitted by the patient.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {(!logs || logs.length === 0) ? (
+          <div className="text-center py-8 text-muted-foreground border rounded-lg bg-muted/10">
+            No symptoms reported yet.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {logs.map(log => (
+              <div key={log.id} className="p-4 border rounded-lg bg-card flex flex-col gap-3">
+                <div className="flex justify-between items-start gap-4">
+                  <div>
+                    <div className="font-semibold">{new Date(log.createdAt).toLocaleString()}</div>
+                    <div className="text-sm mt-1">{log.symptoms}</div>
+                  </div>
+                  <Badge className={`shrink-0 ${
+                    log.severity <= 2 ? 'bg-green-600 hover:bg-green-700' : 
+                    log.severity === 3 ? 'bg-yellow-500 hover:bg-yellow-600 text-yellow-950' : 
+                    'bg-red-600 hover:bg-red-700'
+                  }`}>
+                    Severity: {log.severity}/5
+                  </Badge>
+                </div>
+                
+                {log.notes && (
+                  <div className="text-sm text-muted-foreground bg-muted/30 p-2 rounded">
+                    <strong>Notes:</strong> {log.notes}
+                  </div>
+                )}
+                
+                {log.flaggedConditions && log.flaggedConditions.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {log.flaggedConditions.map((cond, i) => (
+                      <Badge key={i} variant="outline" className="bg-orange-50 border-orange-200 text-orange-800 dark:bg-orange-950/30 dark:border-orange-900 dark:text-orange-300">
+                        <AlertTriangle className="h-3 w-3 mr-1" /> {cond}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
