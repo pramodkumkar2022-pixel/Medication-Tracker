@@ -15,9 +15,15 @@ import {
   useListSymptomLogs,
   useUpsertMedicalRecord,
   getGetMedicalRecordQueryKey,
-  getListSymptomLogsQueryKey
+  getListSymptomLogsQueryKey,
+  useListDocuments,
+  useSaveDocument,
+  getListDocumentsQueryKey
 } from "@workspace/api-client-react";
-import { Loader2, ArrowLeft, Plus, Pill, Clock, Trash2, Calendar, Save, AlertTriangle } from "lucide-react";
+import { Loader2, ArrowLeft, Plus, Pill, Clock, Trash2, Calendar, Save, AlertTriangle, FileText, Image as ImageIcon, File as FileIcon, Upload } from "lucide-react";
+import { useAuth } from "@/context/auth-context";
+import { ObjectUploader } from "@workspace/object-storage-web";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -111,11 +117,11 @@ export function PatientDetail() {
         </div>
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 mb-6 bg-muted/50 p-1">
-            <TabsTrigger value="profile">Profile</TabsTrigger>
-            <TabsTrigger value="medications">Medications</TabsTrigger>
-            <TabsTrigger value="adherence">Adherence</TabsTrigger>
-            <TabsTrigger value="history">Medical History</TabsTrigger>
+          <TabsList className="flex w-full mb-6 bg-muted/50 p-1 h-auto gap-1">
+            <TabsTrigger value="profile" className="flex-1">Profile</TabsTrigger>
+            <TabsTrigger value="medications" className="flex-1">Medications</TabsTrigger>
+            <TabsTrigger value="adherence" className="flex-1">Adherence</TabsTrigger>
+            <TabsTrigger value="history" className="flex-1 whitespace-nowrap">Medical History</TabsTrigger>
           </TabsList>
           
           <TabsContent value="profile" className="space-y-4">
@@ -225,6 +231,7 @@ export function PatientDetail() {
 
           <TabsContent value="history" className="space-y-6">
             <MedicalHistorySection patientId={patientId} />
+            <PatientDocumentsSection patientId={patientId} />
             <SymptomLogFeed patientId={patientId} />
           </TabsContent>
         </Tabs>
@@ -413,6 +420,121 @@ function SymptomLogFeed({ patientId }: { patientId: number }) {
                 )}
               </div>
             ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function PatientDocumentsSection({ patientId }: { patientId: number }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const saveDoc = useSaveDocument();
+  
+  const { data: documents, isLoading } = useListDocuments(patientId, {
+    params: { context: "history" },
+    query: { enabled: !!patientId, queryKey: getListDocumentsQueryKey(patientId, { context: "history" }) }
+  });
+
+  const objectPathMapRef = useRef<Record<string, string>>({});
+
+  return (
+    <Card className="border-primary/20">
+      <CardHeader className="bg-primary/5 pb-4 flex flex-row items-center justify-between">
+        <div>
+          <CardTitle>Patient Documents</CardTitle>
+          <CardDescription>X-rays, lab results, rash photos, scan reports</CardDescription>
+        </div>
+        <ObjectUploader
+          maxNumberOfFiles={5}
+          maxFileSize={20971520}
+          onGetUploadParameters={async (file) => {
+            const res = await fetch("/api/storage/uploads/request-url", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type || "application/octet-stream" }),
+            });
+            const { uploadURL, objectPath } = await res.json();
+            objectPathMapRef.current[file.name] = objectPath;
+            return { method: "PUT", url: uploadURL, headers: { "Content-Type": file.type || "application/octet-stream" } };
+          }}
+          onComplete={(result) => {
+            result.successful?.forEach(f => {
+              const op = objectPathMapRef.current[f.name];
+              if (op && user) {
+                saveDoc.mutate({
+                  patientId,
+                  data: {
+                    patientId,
+                    context: "history",
+                    fileName: f.name,
+                    contentType: f.type || "application/octet-stream",
+                    objectPath: op,
+                    uploadedBy: user.name
+                  }
+                }, {
+                  onSuccess: () => {
+                    queryClient.invalidateQueries({ queryKey: getListDocumentsQueryKey(patientId, { context: "history" }) });
+                  }
+                });
+              }
+            });
+          }}
+          buttonClassName="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 h-10 px-4 py-2 gap-2"
+        >
+          <Upload className="h-4 w-4" /> Upload Documents
+        </ObjectUploader>
+      </CardHeader>
+      <CardContent className="p-6">
+        {saveDoc.isPending && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
+            <Loader2 className="h-4 w-4 animate-spin" /> Saving document metadata...
+          </div>
+        )}
+        
+        {isLoading ? (
+          <div className="py-8 text-center"><Loader2 className="h-6 w-6 animate-spin mx-auto text-primary" /></div>
+        ) : !documents || documents.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground border rounded-lg bg-muted/10">
+            No documents uploaded yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {documents.map((doc) => {
+              const isImage = doc.contentType.startsWith("image/");
+              const isPdf = doc.contentType === "application/pdf";
+              const fileUrl = "/api/storage" + doc.objectPath;
+              const date = new Date(doc.createdAt).toLocaleDateString();
+              
+              return (
+                <div key={doc.id} className="border rounded-lg overflow-hidden bg-card shadow-sm flex flex-col">
+                  {isImage ? (
+                    <img 
+                      src={fileUrl} 
+                      alt={doc.fileName}
+                      className="w-full h-24 object-cover cursor-pointer hover:opacity-90 transition-opacity" 
+                      onClick={() => window.open(fileUrl, "_blank")}
+                    />
+                  ) : (
+                    <div 
+                      className="w-full h-24 bg-muted/30 flex flex-col items-center justify-center cursor-pointer hover:bg-muted/50 transition-colors text-muted-foreground"
+                      onClick={() => window.open(fileUrl, "_blank")}
+                    >
+                      {isPdf ? <FileText className="h-8 w-8 mb-2" /> : <FileIcon className="h-8 w-8 mb-2" />}
+                      <span className="text-xs max-w-[90%] truncate">{doc.fileName}</span>
+                    </div>
+                  )}
+                  <div className="p-3 bg-card text-xs flex-1 border-t">
+                    <div className="font-medium truncate" title={doc.fileName}>{doc.fileName}</div>
+                    <div className="text-muted-foreground mt-1 flex justify-between">
+                      <span className="truncate mr-2">By {doc.uploadedBy}</span>
+                      <span className="shrink-0">{date}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </CardContent>

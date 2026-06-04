@@ -317,6 +317,47 @@ export interface UnreadCount {
   unread: number;
 }
 
+export interface UploadUrlRequest {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: UploadUrlRequest;
+}
+
+export interface ErrorEnvelope {
+  error: string;
+}
+
+export interface PatientDocument {
+  id: number;
+  patientId: number;
+  context: string;
+  messageId?: number | null;
+  fileName: string;
+  contentType: string;
+  objectPath: string;
+  uploadedBy: string;
+  createdAt: string;
+}
+
+export interface PatientDocumentInput {
+  patientId: number;
+  context: string;
+  messageId?: number | null;
+  fileName: string;
+  contentType: string;
+  objectPath: string;
+  uploadedBy: string;
+}
+
 export type ListMedicationsParams = {
 patientId?: number;
 };
@@ -328,5 +369,9 @@ date?: string;
 
 export type FetchAdherenceStatsParams = {
 days?: number;
+};
+
+export type ListDocumentsParams = {
+context?: string;
 };
 

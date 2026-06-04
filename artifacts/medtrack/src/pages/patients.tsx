@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Card } from "@/components/ui/card";
-import { useListPatients, useCreatePatient, getListPatientsQueryKey } from "@workspace/api-client-react";
-import { Loader2, Plus, Search, UserCircle } from "lucide-react";
+import { useListPatients, useCreatePatient, getListPatientsQueryKey, useListDocuments, useSaveDocument, getListDocumentsQueryKey } from "@workspace/api-client-react";
+import { Loader2, Plus, Search, UserCircle, Paperclip } from "lucide-react";
+import { useUpload } from "@workspace/object-storage-web";
+import { useAuth } from "@/context/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -88,7 +90,8 @@ export function Patients() {
                       <span className="font-medium">{patient.adherenceRate?.toFixed(1) || 0}%</span>
                     </TableCell>
                     <TableCell>{getRiskBadge(patient.riskLevel, patient.adherenceRate)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right flex items-center justify-end gap-2">
+                      <DocumentCountBadge patientId={patient.id} />
                       <Link href={`/patients/${patient.id}`} className="text-sm font-medium text-primary hover:underline">
                         View Profile
                       </Link>
@@ -108,6 +111,71 @@ export function Patients() {
         </Card>
       </div>
     </AppLayout>
+  );
+}
+
+function DocumentCountBadge({ patientId }: { patientId: number }) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const saveDoc = useSaveDocument();
+  
+  const { data: documents } = useListDocuments(patientId, {
+    params: { context: "patient-card" },
+    query: { enabled: !!patientId, queryKey: getListDocumentsQueryKey(patientId, { context: "patient-card" }) }
+  });
+
+  const { uploadFile, isUploading } = useUpload({
+    onSuccess: (r) => {
+      if (user) {
+        saveDoc.mutate({
+          patientId,
+          data: {
+            patientId,
+            context: "patient-card",
+            fileName: r.metadata.name,
+            contentType: r.metadata.contentType,
+            objectPath: r.objectPath,
+            uploadedBy: user.name
+          }
+        }, {
+          onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: getListDocumentsQueryKey(patientId, { context: "patient-card" }) });
+          }
+        });
+      }
+    }
+  });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      await uploadFile(file);
+    }
+    e.target.value = '';
+  };
+
+  const count = documents?.length || 0;
+
+  return (
+    <div className="flex items-center gap-1">
+      {count > 0 && (
+        <Badge className="bg-teal-100 text-teal-800 hover:bg-teal-200 border-none flex items-center gap-1">
+          <Paperclip className="h-3 w-3" /> {count}
+        </Badge>
+      )}
+      <div className="relative">
+        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full cursor-pointer relative overflow-hidden" disabled={isUploading || saveDoc.isPending}>
+          {isUploading || saveDoc.isPending ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Paperclip className="h-4 w-4 text-muted-foreground hover:text-primary" />}
+          <input 
+            type="file" 
+            className="absolute inset-0 opacity-0 cursor-pointer w-full h-full" 
+            title="Upload Document"
+            onChange={handleFileChange} 
+            disabled={isUploading || saveDoc.isPending} 
+          />
+        </Button>
+      </div>
+    </div>
   );
 }
 

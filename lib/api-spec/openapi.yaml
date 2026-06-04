@@ -25,6 +25,10 @@ tags:
     description: Symptom logs
   - name: messages
     description: Patient-doctor messaging
+  - name: storage
+    description: Object storage upload and serving
+  - name: documents
+    description: Patient document attachments
 
 paths:
   /healthz:
@@ -575,6 +579,94 @@ paths:
                 items:
                   $ref: "#/components/schemas/UnreadCount"
 
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [storage]
+      summary: Request a presigned URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        "200":
+          description: Presigned upload URL generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+
+  /storage/objects/{objectPath}:
+    get:
+      operationId: getStorageObject
+      tags: [storage]
+      summary: Serve an uploaded object
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object content
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+
+  /documents/{patientId}:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List documents for a patient
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: context
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Document list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PatientDocument'
+    post:
+      operationId: saveDocument
+      tags: [documents]
+      summary: Save document metadata after upload
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientDocumentInput'
+      responses:
+        "201":
+          description: Document saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientDocument'
+
   /dashboard/stats:
     get:
       operationId: getDashboardStats
@@ -1025,3 +1117,80 @@ components:
         unread:
           type: integer
       required: [patientId, unread]
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        size:
+          type: integer
+          minimum: 1
+        contentType:
+          type: string
+          minLength: 1
+
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/UploadUrlRequest'
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    PatientDocument:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        context:
+          type: string
+        messageId:
+          type: integer
+          nullable: true
+        fileName:
+          type: string
+        contentType:
+          type: string
+        objectPath:
+          type: string
+        uploadedBy:
+          type: string
+        createdAt:
+          type: string
+      required: [id, patientId, context, fileName, contentType, objectPath, uploadedBy, createdAt]
+
+    PatientDocumentInput:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        context:
+          type: string
+        messageId:
+          type: integer
+          nullable: true
+        fileName:
+          type: string
+        contentType:
+          type: string
+        objectPath:
+          type: string
+        uploadedBy:
+          type: string
+      required: [patientId, context, fileName, contentType, objectPath, uploadedBy]

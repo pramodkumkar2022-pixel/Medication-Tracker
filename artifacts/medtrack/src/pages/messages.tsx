@@ -10,7 +10,8 @@ import {
   getGetUnreadCountsQueryKey
 } from "@workspace/api-client-react";
 import { useAuth } from "@/context/auth-context";
-import { Loader2, Send } from "lucide-react";
+import { Loader2, Send, Paperclip, FileText, Image as ImageIcon, Download } from "lucide-react";
+import { useUpload } from "@workspace/object-storage-web";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -37,6 +38,38 @@ export function Messages() {
 
   const sendMessage = useSendMessage();
   const markRead = useMarkMessagesRead();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { uploadFile, isUploading } = useUpload({
+    onSuccess: (r) => {
+      if (user) {
+        const attachmentContent = `[file:${r.metadata.name}|${r.objectPath}]`;
+        sendMessage.mutate({
+          patientId,
+          data: {
+            patientId,
+            senderRole: user.role,
+            senderName: user.name,
+            content: attachmentContent
+          }
+        }, {
+          onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: getListMessagesQueryKey(patientId) });
+          }
+        });
+      }
+    }
+  });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      await uploadFile(file);
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   useEffect(() => {
     if (patientId) {
@@ -102,6 +135,44 @@ export function Messages() {
               <div className="space-y-4">
                 {messages.map((msg) => {
                   const isOwn = msg.senderRole === user?.role;
+                  const fileMatch = msg.content.match(/^\[file:(.+)\|(.+)\]$/);
+                  
+                  let contentRender = null;
+                  if (fileMatch) {
+                    const fileName = fileMatch[1];
+                    const objectPath = fileMatch[2];
+                    const isImage = fileName.match(/\.(jpg|jpeg|png|gif|webp)$/i);
+                    const fileUrl = "/api/storage" + objectPath;
+                    
+                    contentRender = (
+                      <div className="mt-1 flex flex-col gap-1">
+                        {isImage ? (
+                          <img 
+                            src={fileUrl} 
+                            alt={fileName} 
+                            className="max-w-[200px] max-h-[200px] object-cover rounded-md cursor-pointer border border-primary/20"
+                            onClick={() => window.open(fileUrl, "_blank")}
+                          />
+                        ) : (
+                          <a 
+                            href={fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`flex items-center gap-2 p-3 rounded-md border ${
+                              isOwn ? "bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground" : "bg-background border-border text-foreground hover:bg-muted/80"
+                            } transition-colors`}
+                          >
+                            <FileText className="h-6 w-6 shrink-0" />
+                            <span className="text-sm font-medium truncate max-w-[150px]">{fileName}</span>
+                            <Download className="h-4 w-4 shrink-0 ml-1 opacity-70" />
+                          </a>
+                        )}
+                      </div>
+                    );
+                  } else {
+                    contentRender = msg.content;
+                  }
+
                   return (
                     <div key={msg.id} className={`flex flex-col ${isOwn ? "items-end" : "items-start"}`}>
                       <div className={`text-xs text-muted-foreground mb-1 mx-1`}>
@@ -112,7 +183,7 @@ export function Messages() {
                           ? "bg-primary text-primary-foreground rounded-br-none" 
                           : "bg-muted text-foreground rounded-bl-none"
                       }`}>
-                        {msg.content}
+                        {contentRender}
                       </div>
                     </div>
                   );
@@ -122,14 +193,35 @@ export function Messages() {
           </div>
 
           <div className="p-4 border-t bg-muted/20">
-            <form onSubmit={handleSend} className="flex gap-2">
+            <form onSubmit={handleSend} className="flex gap-2 items-center">
+              <div className="relative">
+                <Button 
+                  type="button" 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-10 w-10 shrink-0 text-muted-foreground hover:text-primary relative overflow-hidden"
+                  disabled={isUploading}
+                >
+                  {isUploading ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> : <Paperclip className="h-5 w-5" />}
+                  <input 
+                    ref={fileInputRef}
+                    type="file" 
+                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" 
+                    onChange={handleFileChange}
+                    accept="image/*,application/pdf"
+                    disabled={isUploading}
+                    title="Attach File"
+                  />
+                </Button>
+              </div>
               <Input 
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Type a message..."
                 className="flex-1 bg-background"
+                disabled={isUploading}
               />
-              <Button type="submit" disabled={!content.trim() || sendMessage.isPending}>
+              <Button type="submit" disabled={!content.trim() || sendMessage.isPending || isUploading}>
                 {sendMessage.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 <span className="sr-only">Send</span>
               </Button>

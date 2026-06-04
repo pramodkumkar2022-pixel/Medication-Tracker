@@ -488,6 +488,87 @@ export const GetUnreadCountsResponse = zod.array(GetUnreadCountsResponseItem)
 
 
 /**
+ * @summary Request a presigned URL for file upload
+ */
+
+
+
+
+
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+})
+
+
+
+
+
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string().url(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string().min(1),
+  "size": zod.number().min(1),
+  "contentType": zod.string().min(1)
+}).optional()
+})
+
+
+/**
+ * @summary Serve an uploaded object
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
+
+
+/**
+ * @summary List documents for a patient
+ */
+export const ListDocumentsParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const ListDocumentsQueryParams = zod.object({
+  "context": zod.coerce.string().optional()
+})
+
+export const ListDocumentsResponseItem = zod.object({
+  "id": zod.number(),
+  "patientId": zod.number(),
+  "context": zod.string(),
+  "messageId": zod.number().nullish(),
+  "fileName": zod.string(),
+  "contentType": zod.string(),
+  "objectPath": zod.string(),
+  "uploadedBy": zod.string(),
+  "createdAt": zod.string()
+})
+export const ListDocumentsResponse = zod.array(ListDocumentsResponseItem)
+
+
+/**
+ * @summary Save document metadata after upload
+ */
+export const SaveDocumentParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const SaveDocumentBody = zod.object({
+  "patientId": zod.number(),
+  "context": zod.string(),
+  "messageId": zod.number().nullish(),
+  "fileName": zod.string(),
+  "contentType": zod.string(),
+  "objectPath": zod.string(),
+  "uploadedBy": zod.string()
+})
+
+
+/**
  * @summary Get dashboard summary stats
  */
 export const GetDashboardStatsResponse = zod.object({

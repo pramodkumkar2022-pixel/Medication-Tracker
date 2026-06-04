@@ -8,6 +8,8 @@ import dashboardRouter from "./dashboard";
 import recordsRouter from "./records";
 import symptomsRouter from "./symptoms";
 import messagesRouter from "./messages";
+import storageRouter from "./storage";
+import documentsRouter from "./documents";
 
 const router: IRouter = Router();
 
@@ -20,5 +22,7 @@ router.use(dashboardRouter);
 router.use(recordsRouter);
 router.use(symptomsRouter);
 router.use(messagesRouter);
+router.use(storageRouter);
+router.use(documentsRouter);
 
 export default router;
