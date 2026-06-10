@@ -7,6 +7,10 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: vitals
+    description: Patient vital signs
+  - name: soap
+    description: SOAP clinical notes
   - name: health
     description: Health operations
   - name: auth
@@ -579,6 +583,94 @@ paths:
                 items:
                   $ref: "#/components/schemas/UnreadCount"
 
+  /vitals/{patientId}:
+    get:
+      operationId: listVitals
+      tags: [vitals]
+      summary: List vital signs for a patient
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Vital signs list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VitalSigns"
+    post:
+      operationId: recordVitals
+      tags: [vitals]
+      summary: Record vital signs
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VitalSignsInput"
+      responses:
+        "201":
+          description: Vitals recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VitalSigns"
+
+  /soap/{patientId}:
+    get:
+      operationId: listSoapNotes
+      tags: [soap]
+      summary: List SOAP notes for a patient
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: SOAP notes list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SoapNote"
+    post:
+      operationId: createSoapNote
+      tags: [soap]
+      summary: Create a SOAP note
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SoapNoteInput"
+      responses:
+        "201":
+          description: SOAP note created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SoapNote"
+
   /storage/uploads/request-url:
     post:
       operationId: requestUploadUrl
@@ -1117,6 +1209,118 @@ components:
         unread:
           type: integer
       required: [patientId, unread]
+
+    VitalSigns:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        recordedBy:
+          type: string
+        bpSystolic:
+          type: integer
+          nullable: true
+        bpDiastolic:
+          type: integer
+          nullable: true
+        heartRate:
+          type: integer
+          nullable: true
+        spo2:
+          type: number
+          nullable: true
+        temperature:
+          type: number
+          nullable: true
+        weight:
+          type: number
+          nullable: true
+        bloodGlucose:
+          type: integer
+          nullable: true
+        respiratoryRate:
+          type: integer
+          nullable: true
+        clinicalFindings:
+          type: string
+        createdAt:
+          type: string
+      required: [id, patientId, recordedBy, clinicalFindings, createdAt]
+
+    VitalSignsInput:
+      type: object
+      properties:
+        recordedBy:
+          type: string
+        bpSystolic:
+          type: integer
+          nullable: true
+        bpDiastolic:
+          type: integer
+          nullable: true
+        heartRate:
+          type: integer
+          nullable: true
+        spo2:
+          type: number
+          nullable: true
+        temperature:
+          type: number
+          nullable: true
+        weight:
+          type: number
+          nullable: true
+        bloodGlucose:
+          type: integer
+          nullable: true
+        respiratoryRate:
+          type: integer
+          nullable: true
+        clinicalFindings:
+          type: string
+      required: [recordedBy]
+
+    SoapNote:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        doctorName:
+          type: string
+        visitDate:
+          type: string
+        subjective:
+          type: string
+        objective:
+          type: string
+        assessment:
+          type: string
+        plan:
+          type: string
+        createdAt:
+          type: string
+      required: [id, patientId, doctorName, visitDate, subjective, objective, assessment, plan, createdAt]
+
+    SoapNoteInput:
+      type: object
+      properties:
+        doctorName:
+          type: string
+        visitDate:
+          type: string
+        subjective:
+          type: string
+        objective:
+          type: string
+        assessment:
+          type: string
+        plan:
+          type: string
+      required: [doctorName, visitDate]
 
     UploadUrlRequest:
       type: object

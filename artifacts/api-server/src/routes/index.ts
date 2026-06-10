@@ -10,6 +10,8 @@ import symptomsRouter from "./symptoms";
 import messagesRouter from "./messages";
 import storageRouter from "./storage";
 import documentsRouter from "./documents";
+import vitalsRouter from "./vitals";
+import soapRouter from "./soap";
 
 const router: IRouter = Router();
 
@@ -24,5 +26,7 @@ router.use(symptomsRouter);
 router.use(messagesRouter);
 router.use(storageRouter);
 router.use(documentsRouter);
+router.use(vitalsRouter);
+router.use(soapRouter);
 
 export default router;

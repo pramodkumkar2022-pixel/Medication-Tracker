@@ -18,9 +18,15 @@ import {
   getListSymptomLogsQueryKey,
   useListDocuments,
   useSaveDocument,
-  getListDocumentsQueryKey
+  getListDocumentsQueryKey,
+  useListVitals,
+  useRecordVitals,
+  useListSoapNotes,
+  useCreateSoapNote,
+  getListVitalsQueryKey,
+  getListSoapNotesQueryKey
 } from "@workspace/api-client-react";
-import { Loader2, ArrowLeft, Plus, Pill, Clock, Trash2, Calendar, Save, AlertTriangle, FileText, Image as ImageIcon, File as FileIcon, Upload } from "lucide-react";
+import { Loader2, ArrowLeft, Plus, Pill, Clock, Trash2, Calendar, Save, AlertTriangle, FileText, Image as ImageIcon, File as FileIcon, Upload, Stethoscope, ClipboardList, TrendingUp, TrendingDown, Pencil, ChevronDown, ChevronUp, UserCircle } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 import { ObjectUploader } from "@workspace/object-storage-web";
 import { useRef } from "react";
@@ -34,8 +40,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ComposedChart, Line } from 'recharts';
 import { format, parseISO } from "date-fns";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export function PatientDetail() {
   const { id } = useParams<{ id: string }>();
@@ -122,6 +131,7 @@ export function PatientDetail() {
             <TabsTrigger value="medications" className="flex-1">Medications</TabsTrigger>
             <TabsTrigger value="adherence" className="flex-1">Adherence</TabsTrigger>
             <TabsTrigger value="history" className="flex-1 whitespace-nowrap">Medical History</TabsTrigger>
+            <TabsTrigger value="clinical" className="flex-1">Clinical</TabsTrigger>
           </TabsList>
           
           <TabsContent value="profile" className="space-y-4">
@@ -234,6 +244,12 @@ export function PatientDetail() {
             <PatientDocumentsSection patientId={patientId} />
             <SymptomLogFeed patientId={patientId} />
           </TabsContent>
+
+          <TabsContent value="clinical" className="space-y-6">
+            <VitalsSection patientId={patientId} />
+            <CorrelationChart patientId={patientId} />
+            <SoapNotesSection patientId={patientId} />
+          </TabsContent>
         </Tabs>
       </div>
     </AppLayout>
@@ -242,6 +258,7 @@ export function PatientDetail() {
 
 function MedicalHistorySection({ patientId }: { patientId: number }) {
   const { toast } = useToast();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const upsertRecord = useUpsertMedicalRecord();
 
@@ -274,7 +291,10 @@ function MedicalHistorySection({ patientId }: { patientId: number }) {
   const handleSave = () => {
     upsertRecord.mutate({
       patientId,
-      data: formData
+      data: {
+        ...formData,
+        lastEditedBy: user?.name
+      }
     }, {
       onSuccess: () => {
         toast({ title: "Success", description: "Medical records updated." });
@@ -356,7 +376,15 @@ function MedicalHistorySection({ patientId }: { patientId: number }) {
             />
           </div>
         </div>
-        <div className="pt-4 flex justify-end">
+        <div className="pt-4 flex justify-between items-center">
+          <div>
+            {(record as any)?.lastEditedBy && record?.updatedAt && (
+              <p className="text-xs text-muted-foreground italic flex items-center gap-1">
+                <Pencil className="h-3 w-3" />
+                Last edited by {(record as any).lastEditedBy} on {new Date(record.updatedAt).toLocaleString()}
+              </p>
+            )}
+          </div>
           <Button onClick={handleSave} disabled={upsertRecord.isPending} className="gap-2">
             {upsertRecord.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             Save Records

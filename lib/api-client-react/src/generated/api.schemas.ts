@@ -317,6 +317,56 @@ export interface UnreadCount {
   unread: number;
 }
 
+export interface VitalSigns {
+  id: number;
+  patientId: number;
+  recordedBy: string;
+  bpSystolic?: number | null;
+  bpDiastolic?: number | null;
+  heartRate?: number | null;
+  spo2?: number | null;
+  temperature?: number | null;
+  weight?: number | null;
+  bloodGlucose?: number | null;
+  respiratoryRate?: number | null;
+  clinicalFindings: string;
+  createdAt: string;
+}
+
+export interface VitalSignsInput {
+  recordedBy: string;
+  bpSystolic?: number | null;
+  bpDiastolic?: number | null;
+  heartRate?: number | null;
+  spo2?: number | null;
+  temperature?: number | null;
+  weight?: number | null;
+  bloodGlucose?: number | null;
+  respiratoryRate?: number | null;
+  clinicalFindings?: string;
+}
+
+export interface SoapNote {
+  id: number;
+  patientId: number;
+  doctorName: string;
+  visitDate: string;
+  subjective: string;
+  objective: string;
+  assessment: string;
+  plan: string;
+  createdAt: string;
+}
+
+export interface SoapNoteInput {
+  doctorName: string;
+  visitDate: string;
+  subjective?: string;
+  objective?: string;
+  assessment?: string;
+  plan?: string;
+}
+
 export interface UploadUrlRequest {
   /** @minLength 1 */
   name: string;

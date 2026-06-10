@@ -10,6 +10,7 @@ export const medicalRecordsTable = pgTable("medical_records", {
   surgicalHistory: text("surgical_history").default(""),
   familyHistory: text("family_history").default(""),
   doctorNotes: text("doctor_notes").default(""),
+  lastEditedBy: text("last_edited_by").default(""),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

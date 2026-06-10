@@ -488,6 +488,90 @@ export const GetUnreadCountsResponse = zod.array(GetUnreadCountsResponseItem)
 
 
 /**
+ * @summary List vital signs for a patient
+ */
+export const ListVitalsParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const ListVitalsResponseItem = zod.object({
+  "id": zod.number(),
+  "patientId": zod.number(),
+  "recordedBy": zod.string(),
+  "bpSystolic": zod.number().nullish(),
+  "bpDiastolic": zod.number().nullish(),
+  "heartRate": zod.number().nullish(),
+  "spo2": zod.number().nullish(),
+  "temperature": zod.number().nullish(),
+  "weight": zod.number().nullish(),
+  "bloodGlucose": zod.number().nullish(),
+  "respiratoryRate": zod.number().nullish(),
+  "clinicalFindings": zod.string(),
+  "createdAt": zod.string()
+})
+export const ListVitalsResponse = zod.array(ListVitalsResponseItem)
+
+
+/**
+ * @summary Record vital signs
+ */
+export const RecordVitalsParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const RecordVitalsBody = zod.object({
+  "recordedBy": zod.string(),
+  "bpSystolic": zod.number().nullish(),
+  "bpDiastolic": zod.number().nullish(),
+  "heartRate": zod.number().nullish(),
+  "spo2": zod.number().nullish(),
+  "temperature": zod.number().nullish(),
+  "weight": zod.number().nullish(),
+  "bloodGlucose": zod.number().nullish(),
+  "respiratoryRate": zod.number().nullish(),
+  "clinicalFindings": zod.string().optional()
+})
+
+
+/**
+ * @summary List SOAP notes for a patient
+ */
+export const ListSoapNotesParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const ListSoapNotesResponseItem = zod.object({
+  "id": zod.number(),
+  "patientId": zod.number(),
+  "doctorName": zod.string(),
+  "visitDate": zod.string(),
+  "subjective": zod.string(),
+  "objective": zod.string(),
+  "assessment": zod.string(),
+  "plan": zod.string(),
+  "createdAt": zod.string()
+})
+export const ListSoapNotesResponse = zod.array(ListSoapNotesResponseItem)
+
+
+/**
+ * @summary Create a SOAP note
+ */
+export const CreateSoapNoteParams = zod.object({
+  "patientId": zod.coerce.number()
+})
+
+export const CreateSoapNoteBody = zod.object({
+  "doctorName": zod.string(),
+  "visitDate": zod.string(),
+  "subjective": zod.string().optional(),
+  "objective": zod.string().optional(),
+  "assessment": zod.string().optional(),
+  "plan": zod.string().optional()
+})
+
+
+/**
  * @summary Request a presigned URL for file upload
  */
 

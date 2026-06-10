@@ -6,3 +6,5 @@ export * from "./medical-records";
 export * from "./symptom-logs";
 export * from "./messages";
 export * from "./patient-documents";
+export * from "./vital-signs";
+export * from "./soap-notes";

@@ -48,11 +48,15 @@ import type {
   PatientInput,
   PatientRisk,
   PatientUpdate,
+  SoapNote,
+  SoapNoteInput,
   SymptomLog,
   SymptomLogInput,
   UnreadCount,
   UploadUrlRequest,
-  UploadUrlResponse
+  UploadUrlResponse,
+  VitalSigns,
+  VitalSignsInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -2164,6 +2168,304 @@ export function useGetUnreadCounts<TData = Awaited<ReturnType<typeof getUnreadCo
 
 
 
+
+export const getListVitalsUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/vitals/${patientId}`
+}
+
+/**
+ * @summary List vital signs for a patient
+ */
+export const listVitals = async (patientId: number, options?: RequestInit): Promise<VitalSigns[]> => {
+
+  return customFetch<VitalSigns[]>(getListVitalsUrl(patientId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVitalsQueryKey = (patientId: number,) => {
+    return [
+    `/api/vitals/${patientId}`
+    ] as const;
+    }
+
+
+export const getListVitalsQueryOptions = <TData = Awaited<ReturnType<typeof listVitals>>, TError = ErrorType<unknown>>(patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVitals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVitalsQueryKey(patientId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVitals>>> = ({ signal }) => listVitals(patientId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(patientId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVitals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVitalsQueryResult = NonNullable<Awaited<ReturnType<typeof listVitals>>>
+export type ListVitalsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List vital signs for a patient
+ */
+
+export function useListVitals<TData = Awaited<ReturnType<typeof listVitals>>, TError = ErrorType<unknown>>(
+ patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVitals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVitalsQueryOptions(patientId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getRecordVitalsUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/vitals/${patientId}`
+}
+
+/**
+ * @summary Record vital signs
+ */
+export const recordVitals = async (patientId: number,
+    vitalSignsInput: VitalSignsInput, options?: RequestInit): Promise<VitalSigns> => {
+
+  return customFetch<VitalSigns>(getRecordVitalsUrl(patientId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      vitalSignsInput,)
+  }
+);}
+
+
+
+
+export const getRecordVitalsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordVitals>>, TError,{patientId: number;data: BodyType<VitalSignsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordVitals>>, TError,{patientId: number;data: BodyType<VitalSignsInput>}, TContext> => {
+
+const mutationKey = ['recordVitals'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordVitals>>, {patientId: number;data: BodyType<VitalSignsInput>}> = (props) => {
+          const {patientId,data} = props ?? {};
+
+          return  recordVitals(patientId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordVitalsMutationResult = NonNullable<Awaited<ReturnType<typeof recordVitals>>>
+    export type RecordVitalsMutationBody = BodyType<VitalSignsInput>
+    export type RecordVitalsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Record vital signs
+ */
+export const useRecordVitals = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordVitals>>, TError,{patientId: number;data: BodyType<VitalSignsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordVitals>>,
+        TError,
+        {patientId: number;data: BodyType<VitalSignsInput>},
+        TContext
+      > => {
+      return useMutation(getRecordVitalsMutationOptions(options));
+    }
+
+export const getListSoapNotesUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/soap/${patientId}`
+}
+
+/**
+ * @summary List SOAP notes for a patient
+ */
+export const listSoapNotes = async (patientId: number, options?: RequestInit): Promise<SoapNote[]> => {
+
+  return customFetch<SoapNote[]>(getListSoapNotesUrl(patientId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSoapNotesQueryKey = (patientId: number,) => {
+    return [
+    `/api/soap/${patientId}`
+    ] as const;
+    }
+
+
+export const getListSoapNotesQueryOptions = <TData = Awaited<ReturnType<typeof listSoapNotes>>, TError = ErrorType<unknown>>(patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSoapNotes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSoapNotesQueryKey(patientId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSoapNotes>>> = ({ signal }) => listSoapNotes(patientId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(patientId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSoapNotes>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSoapNotesQueryResult = NonNullable<Awaited<ReturnType<typeof listSoapNotes>>>
+export type ListSoapNotesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List SOAP notes for a patient
+ */
+
+export function useListSoapNotes<TData = Awaited<ReturnType<typeof listSoapNotes>>, TError = ErrorType<unknown>>(
+ patientId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSoapNotes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSoapNotesQueryOptions(patientId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateSoapNoteUrl = (patientId: number,) => {
+
+
+
+
+  return `/api/soap/${patientId}`
+}
+
+/**
+ * @summary Create a SOAP note
+ */
+export const createSoapNote = async (patientId: number,
+    soapNoteInput: SoapNoteInput, options?: RequestInit): Promise<SoapNote> => {
+
+  return customFetch<SoapNote>(getCreateSoapNoteUrl(patientId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      soapNoteInput,)
+  }
+);}
+
+
+
+
+export const getCreateSoapNoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSoapNote>>, TError,{patientId: number;data: BodyType<SoapNoteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSoapNote>>, TError,{patientId: number;data: BodyType<SoapNoteInput>}, TContext> => {
+
+const mutationKey = ['createSoapNote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSoapNote>>, {patientId: number;data: BodyType<SoapNoteInput>}> = (props) => {
+          const {patientId,data} = props ?? {};
+
+          return  createSoapNote(patientId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSoapNoteMutationResult = NonNullable<Awaited<ReturnType<typeof createSoapNote>>>
+    export type CreateSoapNoteMutationBody = BodyType<SoapNoteInput>
+    export type CreateSoapNoteMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Create a SOAP note
+ */
+export const useCreateSoapNote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSoapNote>>, TError,{patientId: number;data: BodyType<SoapNoteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSoapNote>>,
+        TError,
+        {patientId: number;data: BodyType<SoapNoteInput>},
+        TContext
+      > => {
+      return useMutation(getCreateSoapNoteMutationOptions(options));
+    }
 
 export const getRequestUploadUrlUrl = () => {
 
