@@ -30,7 +30,7 @@ export function Login() {
       onSuccess: (user) => {
         setUser({ id: user.id, username: user.username, role: user.role, name: user.name });
         toast({ title: "Welcome", description: `Signed in as ${user.name}` });
-        setLocation("/dashboard");
+        setLocation(user.role === "patient" ? "/patient-view" : "/dashboard");
       },
       onError: (err: unknown) => {
         const message = err instanceof Error ? err.message : "Invalid credentials";

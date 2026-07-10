@@ -23,13 +23,26 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   
   const totalUnread = unreadCounts?.reduce((sum, item) => sum + item.unread, 0) || 0;
 
+  const doctorOnlyPaths = ["/dashboard", "/patients"];
+
   useEffect(() => {
     if (!user) {
       setLocation("/login");
+      return;
     }
-  }, [user, setLocation]);
+    if (
+      user.role === "patient" &&
+      doctorOnlyPaths.some((p) => location === p || location.startsWith(p + "/"))
+    ) {
+      setLocation("/patient-view");
+    }
+  }, [user, location, setLocation]);
 
   if (!user) {
+    return null;
+  }
+
+  if (user.role === "patient" && doctorOnlyPaths.some((p) => location === p || location.startsWith(p + "/"))) {
     return null;
   }
 
@@ -42,12 +55,16 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const navItems = [
-    { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { path: "/patients", label: "Patients", icon: Users },
-    { path: "/patient-view", label: "Patient View", icon: UserCheck },
-    { path: "/messages", label: "Messages", icon: MessageSquare, badge: totalUnread > 0 ? totalUnread : undefined },
-  ];
+  const navItems = user.role === "doctor"
+    ? [
+        { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+        { path: "/patients", label: "Patients", icon: Users },
+        { path: "/messages", label: "Messages", icon: MessageSquare, badge: totalUnread > 0 ? totalUnread : undefined },
+      ]
+    : [
+        { path: "/patient-view", label: "Patient Portal", icon: UserCheck },
+        { path: "/messages", label: "Messages", icon: MessageSquare, badge: totalUnread > 0 ? totalUnread : undefined },
+      ];
 
   return (
     <div className="min-h-screen flex bg-muted/20">
