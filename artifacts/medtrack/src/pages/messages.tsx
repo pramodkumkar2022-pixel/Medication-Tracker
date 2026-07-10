@@ -7,6 +7,8 @@ import {
   useMarkMessagesRead,
   getListMessagesQueryKey,
   useListPatients,
+  useListDoctors,
+  getListDoctorsQueryKey,
   getGetUnreadCountsQueryKey
 } from "@workspace/api-client-react";
 import { useAuth } from "@/context/auth-context";
@@ -33,8 +35,11 @@ export function Messages() {
     query: { enabled: !!patientId, queryKey: getListMessagesQueryKey(patientId) }
   });
 
+  const isDoctor = user?.role === "doctor";
   const { data: patients } = useListPatients();
   const patient = patients?.find(p => p.id === patientId);
+  const { data: doctors } = useListDoctors({ query: { enabled: !isDoctor, queryKey: getListDoctorsQueryKey() } });
+  const doctorName = doctors?.[0]?.name ?? "Your Doctor";
 
   const sendMessage = useSendMessage();
   const markRead = useMarkMessagesRead();
@@ -117,7 +122,9 @@ export function Messages() {
         <div className="mb-6">
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Messages</h1>
           <p className="text-muted-foreground mt-1">
-            {patient ? `Chat with ${patient.name}` : "Loading..."}
+            {isDoctor
+              ? (patient ? `Chat with ${patient.name}` : "Loading...")
+              : `Chat with ${doctorName}`}
           </p>
         </div>
 

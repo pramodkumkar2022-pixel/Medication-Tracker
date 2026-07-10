@@ -26,6 +26,7 @@ import type {
   ApiError,
   AuthUser,
   DashboardStats,
+  DoctorSummary,
   DoseSlot,
   FetchAdherenceStatsParams,
   HealthStatus,
@@ -435,6 +436,83 @@ export const useSeedDefaultAccount = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getSeedDefaultAccountMutationOptions(options));
     }
+
+export const getListDoctorsUrl = () => {
+
+
+
+
+  return `/api/doctors`
+}
+
+/**
+ * @summary List all doctors
+ */
+export const listDoctors = async ( options?: RequestInit): Promise<DoctorSummary[]> => {
+
+  return customFetch<DoctorSummary[]>(getListDoctorsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDoctorsQueryKey = () => {
+    return [
+    `/api/doctors`
+    ] as const;
+    }
+
+
+export const getListDoctorsQueryOptions = <TData = Awaited<ReturnType<typeof listDoctors>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDoctors>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDoctorsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDoctors>>> = ({ signal }) => listDoctors({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDoctors>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDoctorsQueryResult = NonNullable<Awaited<ReturnType<typeof listDoctors>>>
+export type ListDoctorsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all doctors
+ */
+
+export function useListDoctors<TData = Awaited<ReturnType<typeof listDoctors>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDoctors>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDoctorsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getListPatientsUrl = () => {
 

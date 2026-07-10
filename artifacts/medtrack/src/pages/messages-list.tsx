@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { AppLayout } from "@/components/layout/app-layout";
 import { useLocation } from "wouter";
-import { useListPatients, useGetUnreadCounts, getGetUnreadCountsQueryKey } from "@workspace/api-client-react";
+import { useListPatients, useListDoctors, getListDoctorsQueryKey, useGetUnreadCounts, getGetUnreadCountsQueryKey } from "@workspace/api-client-react";
 import { useAuth } from "@/context/auth-context";
 import { Input } from "@/components/ui/input";
 import { Search, MessageSquare, UserCircle } from "lucide-react";
@@ -12,12 +12,20 @@ export function MessagesList() {
   const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
 
-  const { data: patients, isLoading } = useListPatients();
+  const isDoctor = user?.role === "doctor";
+
+  const { data: patients, isLoading: patientsLoading } = useListPatients();
+  const { data: doctors, isLoading: doctorsLoading } = useListDoctors({
+    query: { enabled: !isDoctor, queryKey: getListDoctorsQueryKey() }
+  });
   const { data: unreadCounts } = useGetUnreadCounts({
     query: { enabled: !!user, queryKey: getGetUnreadCountsQueryKey() }
   });
 
   const unreadByPatient = new Map((unreadCounts ?? []).map(u => [u.patientId, u.unread]));
+  const primaryDoctorName = doctors?.[0]?.name ?? "Your Doctor";
+
+  const isLoading = isDoctor ? patientsLoading : (patientsLoading || doctorsLoading);
 
   const filtered = (patients ?? [])
     .filter(p => p.name.toLowerCase().includes(search.toLowerCase()))
@@ -29,21 +37,23 @@ export function MessagesList() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">Messages</h1>
           <p className="text-muted-foreground mt-1">
-            {user?.role === "doctor"
+            {isDoctor
               ? "Chat with any of your patients"
-              : "Select who you're signed in as to chat with your doctor"}
+              : "Select your patient profile to chat with your doctor"}
           </p>
         </div>
 
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder="Search patients..."
-            className="pl-9"
-          />
-        </div>
+        {isDoctor && (
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="Search patients..."
+              className="pl-9"
+            />
+          </div>
+        )}
 
         <Card className="border-primary/10 divide-y overflow-hidden">
           {isLoading ? (
@@ -64,14 +74,16 @@ export function MessagesList() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="font-medium truncate flex items-center gap-2">
-                      {p.name}
+                      {isDoctor ? p.name : primaryDoctorName}
                       {unread > 0 && (
                         <span className="bg-red-500 text-white text-[10px] min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full font-bold">
                           {unread > 99 ? "99+" : unread}
                         </span>
                       )}
                     </div>
-                    <div className="text-sm text-muted-foreground truncate">{p.diagnosis}</div>
+                    <div className="text-sm text-muted-foreground truncate">
+                      {isDoctor ? p.diagnosis : `Chat as ${p.name}`}
+                    </div>
                   </div>
                   <MessageSquare className="h-4 w-4 text-muted-foreground shrink-0" />
                 </button>

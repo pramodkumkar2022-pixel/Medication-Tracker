@@ -37,6 +37,11 @@ export interface AuthUser {
   name: string;
 }
 
+export interface DoctorSummary {
+  id: number;
+  name: string;
+}
+
 /**
  * @nullable
  */

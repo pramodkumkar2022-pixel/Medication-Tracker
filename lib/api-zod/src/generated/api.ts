@@ -60,6 +60,16 @@ export const SeedDefaultAccountResponse = zod.object({
 
 
 /**
+ * @summary List all doctors
+ */
+export const ListDoctorsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string()
+})
+export const ListDoctorsResponse = zod.array(ListDoctorsResponseItem)
+
+
+/**
  * @summary List all patients
  */
 export const ListPatientsResponseItem = zod.object({

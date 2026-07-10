@@ -29,6 +29,11 @@ router.post("/auth/logout", (req, res) => {
   res.json({ message: "Logged out" });
 });
 
+router.get("/doctors", async (_req, res) => {
+  const doctors = await db.select().from(usersTable).where(eq(usersTable.role, "doctor"));
+  res.json(doctors.map(d => ({ id: d.id, name: d.name })));
+});
+
 router.get("/auth/me", async (req, res) => {
   if (!req.session?.userId) {
     res.status(401).json({ error: "Not authenticated" });
