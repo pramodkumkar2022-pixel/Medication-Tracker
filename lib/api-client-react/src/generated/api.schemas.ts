@@ -250,6 +250,7 @@ export interface MedicalRecord {
   surgicalHistory: string;
   familyHistory: string;
   doctorNotes: string;
+  lastEditedBy?: string;
   updatedAt: string;
 }
 
@@ -260,6 +261,7 @@ export interface MedicalRecordInput {
   surgicalHistory?: string;
   familyHistory?: string;
   doctorNotes?: string;
+  lastEditedBy?: string;
 }
 
 export interface SymptomLog {

@@ -1113,6 +1113,8 @@ components:
           type: string
         doctorNotes:
           type: string
+        lastEditedBy:
+          type: string
         updatedAt:
           type: string
       required: [id, patientId, allergies, pastDiagnoses, currentMedications, surgicalHistory, familyHistory, doctorNotes, updatedAt]
@@ -1131,6 +1133,8 @@ components:
         familyHistory:
           type: string
         doctorNotes:
+          type: string
+        lastEditedBy:
           type: string
 
     SymptomLog:

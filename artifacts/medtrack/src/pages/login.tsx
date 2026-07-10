@@ -42,7 +42,7 @@ export function Login() {
   const handleSeed = () => {
     seed.mutate(undefined, {
       onSuccess: () => {
-        toast({ title: "Account ready", description: "Login with: doctor / doctor123" });
+        toast({ title: "Accounts ready", description: "Doctor: doctor / doctor123 — Patient: patient / patient123" });
         setUsername("doctor");
         setPassword("doctor123");
       },
@@ -100,6 +100,10 @@ export function Login() {
               {seed.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Create Default Account
             </Button>
+            <p className="text-xs text-muted-foreground text-center pt-1">
+              Doctor login: <span className="font-medium">doctor / doctor123</span><br />
+              Patient login: <span className="font-medium">patient / patient123</span>
+            </p>
           </CardFooter>
         </form>
       </Card>

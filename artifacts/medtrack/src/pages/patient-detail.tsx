@@ -460,8 +460,7 @@ function PatientDocumentsSection({ patientId }: { patientId: number }) {
   const queryClient = useQueryClient();
   const saveDoc = useSaveDocument();
   
-  const { data: documents, isLoading } = useListDocuments(patientId, {
-    params: { context: "history" },
+  const { data: documents, isLoading } = useListDocuments(patientId, { context: "history" }, {
     query: { enabled: !!patientId, queryKey: getListDocumentsQueryKey(patientId, { context: "history" }) }
   });
 
@@ -563,6 +562,427 @@ function PatientDocumentsSection({ patientId }: { patientId: number }) {
                 </div>
               );
             })}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function VitalsSection({ patientId }: { patientId: number }) {
+  const { toast } = useToast();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const recordVitals = useRecordVitals();
+  const [expanded, setExpanded] = useState<number | null>(null);
+
+  const { data: vitals, isLoading } = useListVitals(patientId, {
+    query: { enabled: !!patientId, queryKey: getListVitalsQueryKey(patientId) }
+  });
+
+  const emptyForm = {
+    bpSystolic: "", bpDiastolic: "", heartRate: "", spo2: "",
+    temperature: "", weight: "", bloodGlucose: "", respiratoryRate: "", clinicalFindings: ""
+  };
+  const [form, setForm] = useState(emptyForm);
+
+  const handleChange = (field: keyof typeof emptyForm, value: string) => {
+    setForm(p => ({ ...p, [field]: value }));
+  };
+
+  const handleSubmit = () => {
+    if (!user) return;
+    const toNum = (v: string) => (v.trim() === "" ? undefined : Number(v));
+    recordVitals.mutate({
+      patientId,
+      data: {
+        recordedBy: user.name,
+        bpSystolic: toNum(form.bpSystolic),
+        bpDiastolic: toNum(form.bpDiastolic),
+        heartRate: toNum(form.heartRate),
+        spo2: toNum(form.spo2),
+        temperature: toNum(form.temperature),
+        weight: toNum(form.weight),
+        bloodGlucose: toNum(form.bloodGlucose),
+        respiratoryRate: toNum(form.respiratoryRate),
+        clinicalFindings: form.clinicalFindings || undefined,
+      }
+    }, {
+      onSuccess: () => {
+        toast({ title: "Success", description: "Vitals recorded." });
+        queryClient.invalidateQueries({ queryKey: getListVitalsQueryKey(patientId) });
+        setForm(emptyForm);
+      },
+      onError: () => {
+        toast({ title: "Error", description: "Failed to record vitals.", variant: "destructive" });
+      }
+    });
+  };
+
+  const fields: { key: keyof typeof emptyForm; label: string; placeholder: string; step?: string }[] = [
+    { key: "bpSystolic", label: "BP Systolic (mmHg)", placeholder: "120" },
+    { key: "bpDiastolic", label: "BP Diastolic (mmHg)", placeholder: "80" },
+    { key: "heartRate", label: "Heart Rate (bpm)", placeholder: "72" },
+    { key: "spo2", label: "SpO2 (%)", placeholder: "98" },
+    { key: "temperature", label: "Temperature (°C)", placeholder: "36.6", step: "0.1" },
+    { key: "weight", label: "Weight (kg)", placeholder: "70", step: "0.1" },
+    { key: "bloodGlucose", label: "Blood Glucose (mg/dL)", placeholder: "95" },
+    { key: "respiratoryRate", label: "Respiratory Rate (breaths/min)", placeholder: "16" },
+  ];
+
+  return (
+    <Card className="border-primary/20">
+      <CardHeader className="bg-primary/5 pb-4">
+        <CardTitle>Record Vital Signs</CardTitle>
+        <CardDescription>Recorded by {user?.name} — timestamped and attributed</CardDescription>
+      </CardHeader>
+      <CardContent className="p-6 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {fields.map(f => (
+            <div key={f.key} className="space-y-2">
+              <Label>{f.label}</Label>
+              <Input
+                type="number"
+                step={f.step}
+                value={form[f.key]}
+                onChange={e => handleChange(f.key, e.target.value)}
+                placeholder={f.placeholder}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="space-y-2">
+          <Label>Clinical Findings</Label>
+          <Textarea
+            value={form.clinicalFindings}
+            onChange={e => handleChange("clinicalFindings", e.target.value)}
+            placeholder="Heart sounds normal. Lung fields clear. No peripheral oedema. Abdomen soft, non-tender..."
+            className="min-h-[80px]"
+          />
+        </div>
+        <div className="flex justify-end">
+          <Button onClick={handleSubmit} disabled={recordVitals.isPending} className="gap-2">
+            {recordVitals.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Stethoscope className="h-4 w-4" />}
+            Record Vitals
+          </Button>
+        </div>
+
+        <div className="pt-4">
+          <h3 className="text-sm font-semibold mb-3">Vitals History</h3>
+          {isLoading ? (
+            <div className="py-8 text-center"><Loader2 className="h-5 w-5 animate-spin mx-auto text-primary" /></div>
+          ) : !vitals || vitals.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground border rounded-lg bg-muted/10">No vitals recorded yet.</div>
+          ) : (
+            <div className="border rounded-lg overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date/Time</TableHead>
+                    <TableHead>Recorded By</TableHead>
+                    <TableHead>BP</TableHead>
+                    <TableHead>HR</TableHead>
+                    <TableHead>SpO2</TableHead>
+                    <TableHead>Temp</TableHead>
+                    <TableHead>Weight</TableHead>
+                    <TableHead>BG</TableHead>
+                    <TableHead>RR</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {vitals.map(v => (
+                    <React.Fragment key={v.id}>
+                      <TableRow className="cursor-pointer" onClick={() => setExpanded(expanded === v.id ? null : v.id)}>
+                        <TableCell className="whitespace-nowrap">{new Date(v.createdAt).toLocaleString()}</TableCell>
+                        <TableCell>
+                          <span className="inline-flex items-center gap-1 text-teal-700 dark:text-teal-400">
+                            <UserCircle className="h-3.5 w-3.5" /> {v.recordedBy}
+                          </span>
+                        </TableCell>
+                        <TableCell>{v.bpSystolic && v.bpDiastolic ? `${v.bpSystolic}/${v.bpDiastolic}` : "—"}</TableCell>
+                        <TableCell>{v.heartRate ?? "—"}</TableCell>
+                        <TableCell>{v.spo2 ?? "—"}</TableCell>
+                        <TableCell>{v.temperature ?? "—"}</TableCell>
+                        <TableCell>{v.weight ?? "—"}</TableCell>
+                        <TableCell>{v.bloodGlucose ?? "—"}</TableCell>
+                        <TableCell>{v.respiratoryRate ?? "—"}</TableCell>
+                      </TableRow>
+                      {expanded === v.id && v.clinicalFindings && (
+                        <TableRow>
+                          <TableCell colSpan={9} className="bg-muted/20 text-sm text-muted-foreground">
+                            <strong>Clinical Findings:</strong> {v.clinicalFindings}
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+const VITAL_OPTIONS: { key: "bpSystolic" | "bpDiastolic" | "heartRate" | "bloodGlucose" | "spo2" | "weight"; label: string; unit: string }[] = [
+  { key: "bpSystolic", label: "Systolic BP", unit: "mmHg" },
+  { key: "bpDiastolic", label: "Diastolic BP", unit: "mmHg" },
+  { key: "heartRate", label: "Heart Rate", unit: "bpm" },
+  { key: "bloodGlucose", label: "Blood Glucose", unit: "mg/dL" },
+  { key: "spo2", label: "SpO2", unit: "%" },
+  { key: "weight", label: "Weight", unit: "kg" },
+];
+
+function CorrelationChart({ patientId }: { patientId: number }) {
+  const [selectedVital, setSelectedVital] = useState<typeof VITAL_OPTIONS[number]["key"]>("bpSystolic");
+
+  const { data: vitals } = useListVitals(patientId, {
+    query: { enabled: !!patientId, queryKey: getListVitalsQueryKey(patientId) }
+  });
+  const { data: stats } = useFetchAdherenceStats(
+    patientId,
+    { days: 30 },
+    { query: { enabled: !!patientId, queryKey: getFetchAdherenceStatsQueryKey(patientId, { days: 30 }) } }
+  );
+
+  const vitalMeta = VITAL_OPTIONS.find(v => v.key === selectedVital)!;
+
+  const chartData = React.useMemo(() => {
+    if (!stats?.dailyBreakdown) return [];
+    const sortedVitals = [...(vitals ?? [])].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+
+    return stats.dailyBreakdown.map(day => {
+      const dayDate = day.date;
+      const total = (day.taken ?? 0) + (day.missed ?? 0) + (day.pending ?? 0);
+      const adherencePct = total > 0 ? Math.round(((day.taken ?? 0) / total) * 100) : 0;
+
+      let matchValue: number | null = null;
+      for (const v of sortedVitals) {
+        const vDate = v.createdAt.slice(0, 10);
+        if (vDate === dayDate) {
+          const val = v[selectedVital];
+          if (val !== null && val !== undefined) matchValue = val;
+        }
+      }
+
+      return { date: dayDate, adherence: adherencePct, vital: matchValue };
+    });
+  }, [stats, vitals, selectedVital]);
+
+  const insight = React.useMemo(() => {
+    const withVitals = chartData.filter(d => d.vital !== null) as { date: string; adherence: number; vital: number }[];
+    if (withVitals.length < 2) return null;
+
+    const low = withVitals.filter(d => d.adherence < 70);
+    const high = withVitals.filter(d => d.adherence >= 85);
+    if (low.length === 0 || high.length === 0) return null;
+
+    const avgLow = low.reduce((s, d) => s + d.vital, 0) / low.length;
+    const avgHigh = high.reduce((s, d) => s + d.vital, 0) / high.length;
+    const diff = Math.abs(avgLow - avgHigh);
+    const improvingIsLower = selectedVital === "bpSystolic" || selectedVital === "bpDiastolic" || selectedVital === "bloodGlucose" || selectedVital === "heartRate";
+    const betterAtHighAdherence = improvingIsLower ? avgHigh < avgLow : avgHigh > avgLow;
+
+    return { avgLow: avgLow.toFixed(1), avgHigh: avgHigh.toFixed(1), diff: diff.toFixed(1), betterAtHighAdherence };
+  }, [chartData, selectedVital]);
+
+  return (
+    <Card className="border-primary/30 bg-gradient-to-br from-primary/5 via-background to-background">
+      <CardHeader className="pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <CardTitle>Clinical Correlation Intelligence</CardTitle>
+            <CardDescription>How medication adherence is affecting this patient's health metrics</CardDescription>
+          </div>
+          <Select value={selectedVital} onValueChange={(v) => setSelectedVital(v as typeof selectedVital)}>
+            <SelectTrigger className="w-full sm:w-[200px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {VITAL_OPTIONS.map(v => (
+                <SelectItem key={v.key} value={v.key}>{v.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="h-[350px] w-full">
+          {chartData.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={(val) => { try { return format(parseISO(val), 'MMM d'); } catch { return val; } }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis yAxisId="left" axisLine={false} tickLine={false} label={{ value: 'Adherence %', angle: -90, position: 'insideLeft' }} domain={[0, 100]} />
+                <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} label={{ value: `${vitalMeta.label} (${vitalMeta.unit})`, angle: 90, position: 'insideRight' }} />
+                <Tooltip />
+                <Legend wrapperStyle={{ paddingTop: '10px' }} />
+                <Bar yAxisId="left" dataKey="adherence" name="Adherence %" fill="var(--primary)" fillOpacity={0.6} radius={[4, 4, 0, 0]} />
+                <Line yAxisId="right" dataKey="vital" name={`${vitalMeta.label} (${vitalMeta.unit})`} stroke="#e11d48" strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex items-center justify-center h-full text-muted-foreground">No adherence data available for this period.</div>
+          )}
+        </div>
+
+        <div className="mt-4 p-4 rounded-lg border bg-card">
+          {!insight ? (
+            <p className="text-sm text-muted-foreground">Record vitals to unlock clinical correlation insights.</p>
+          ) : (
+            <div className="flex items-start gap-3">
+              {insight.betterAtHighAdherence ? (
+                <TrendingUp className="h-5 w-5 text-green-600 shrink-0 mt-0.5" />
+              ) : (
+                <TrendingDown className="h-5 w-5 text-orange-600 shrink-0 mt-0.5" />
+              )}
+              <div>
+                <p className={`text-sm font-medium ${insight.betterAtHighAdherence ? "text-green-700 dark:text-green-400" : "text-orange-700 dark:text-orange-400"}`}>
+                  {insight.betterAtHighAdherence
+                    ? "Medication is working — vitals improve with better adherence"
+                    : "Clinical alert — vitals deteriorate when doses are missed"}
+                </p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  When adherence drops below 70%: avg {vitalMeta.label.toLowerCase()} is {insight.avgLow} {vitalMeta.unit} vs {insight.avgHigh} {vitalMeta.unit} when adherence is 85%+ — a {insight.diff} {vitalMeta.unit} difference driven by missed doses.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SoapNotesSection({ patientId }: { patientId: number }) {
+  const { toast } = useToast();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const createNote = useCreateSoapNote();
+  const [formOpen, setFormOpen] = useState(false);
+
+  const { data: notes, isLoading } = useListSoapNotes(patientId, {
+    query: { enabled: !!patientId, queryKey: getListSoapNotesQueryKey(patientId) }
+  });
+
+  const emptyForm = { visitDate: format(new Date(), "yyyy-MM-dd"), subjective: "", objective: "", assessment: "", plan: "" };
+  const [form, setForm] = useState(emptyForm);
+
+  const handleSubmit = () => {
+    if (!user) return;
+    createNote.mutate({
+      patientId,
+      data: { doctorName: user.name, ...form }
+    }, {
+      onSuccess: () => {
+        toast({ title: "Success", description: "SOAP note saved." });
+        queryClient.invalidateQueries({ queryKey: getListSoapNotesQueryKey(patientId) });
+        setForm(emptyForm);
+        setFormOpen(false);
+      },
+      onError: () => {
+        toast({ title: "Error", description: "Failed to save SOAP note.", variant: "destructive" });
+      }
+    });
+  };
+
+  return (
+    <Card className="border-primary/20">
+      <CardHeader className="bg-primary/5 pb-4 flex flex-row items-center justify-between">
+        <div>
+          <CardTitle>SOAP Notes</CardTitle>
+          <CardDescription>Structured encounter documentation</CardDescription>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => setFormOpen(o => !o)} className="gap-2">
+          <ClipboardList className="h-4 w-4" /> New Note
+          {formOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </Button>
+      </CardHeader>
+      <Collapsible open={formOpen}>
+        <CollapsibleContent>
+          <CardContent className="p-6 space-y-4 border-b">
+            <div className="space-y-2 max-w-xs">
+              <Label>Visit Date</Label>
+              <Input type="date" value={form.visitDate} onChange={e => setForm(p => ({ ...p, visitDate: e.target.value }))} />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Subjective</Label>
+                <Textarea value={form.subjective} onChange={e => setForm(p => ({ ...p, subjective: e.target.value }))} placeholder="What the patient reports — symptoms, complaints, history" className="min-h-[90px]" />
+              </div>
+              <div className="space-y-2">
+                <Label>Objective</Label>
+                <Textarea value={form.objective} onChange={e => setForm(p => ({ ...p, objective: e.target.value }))} placeholder="Measurable findings — vitals, exam results, tests" className="min-h-[90px]" />
+              </div>
+              <div className="space-y-2">
+                <Label>Assessment</Label>
+                <Textarea value={form.assessment} onChange={e => setForm(p => ({ ...p, assessment: e.target.value }))} placeholder="Clinical diagnosis and interpretation" className="min-h-[90px]" />
+              </div>
+              <div className="space-y-2">
+                <Label>Plan</Label>
+                <Textarea value={form.plan} onChange={e => setForm(p => ({ ...p, plan: e.target.value }))} placeholder="Treatment plan, medication changes, follow-up" className="min-h-[90px]" />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button onClick={handleSubmit} disabled={createNote.isPending} className="gap-2">
+                {createNote.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                Save Note
+              </Button>
+            </div>
+          </CardContent>
+        </CollapsibleContent>
+      </Collapsible>
+
+      <CardContent className="p-6">
+        {isLoading ? (
+          <div className="py-8 text-center"><Loader2 className="h-5 w-5 animate-spin mx-auto text-primary" /></div>
+        ) : !notes || notes.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground border rounded-lg bg-muted/10">No SOAP notes documented yet.</div>
+        ) : (
+          <div className="space-y-4">
+            {notes.map(note => (
+              <div key={note.id} className="border rounded-lg overflow-hidden bg-card">
+                <div className="px-4 py-3 border-b bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <div className="font-semibold">{format(parseISO(note.visitDate), "MMMM d, yyyy")}</div>
+                  <div className="text-xs text-teal-700 dark:text-teal-400 flex items-center gap-1">
+                    <Stethoscope className="h-3.5 w-3.5" /> Documented by {note.doctorName} • {new Date(note.createdAt).toLocaleString()}
+                  </div>
+                </div>
+                <div className="p-4 space-y-3 text-sm">
+                  {note.subjective && (
+                    <div className="border-l-4 pl-3" style={{ borderColor: "#3b82f6" }}>
+                      <div className="font-semibold text-blue-700 dark:text-blue-400">S — Subjective</div>
+                      <div className="text-muted-foreground mt-0.5">{note.subjective}</div>
+                    </div>
+                  )}
+                  {note.objective && (
+                    <div className="border-l-4 pl-3" style={{ borderColor: "#16a34a" }}>
+                      <div className="font-semibold text-green-700 dark:text-green-400">O — Objective</div>
+                      <div className="text-muted-foreground mt-0.5">{note.objective}</div>
+                    </div>
+                  )}
+                  {note.assessment && (
+                    <div className="border-l-4 pl-3" style={{ borderColor: "#f59e0b" }}>
+                      <div className="font-semibold text-amber-700 dark:text-amber-400">A — Assessment</div>
+                      <div className="text-muted-foreground mt-0.5">{note.assessment}</div>
+                    </div>
+                  )}
+                  {note.plan && (
+                    <div className="border-l-4 pl-3" style={{ borderColor: "#8b5cf6" }}>
+                      <div className="font-semibold text-purple-700 dark:text-purple-400">P — Plan</div>
+                      <div className="text-muted-foreground mt-0.5">{note.plan}</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </CardContent>

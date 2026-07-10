@@ -46,7 +46,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { path: "/patients", label: "Patients", icon: Users },
     { path: "/patient-view", label: "Patient View", icon: UserCheck },
-    { path: "/messages/1", label: "Messages", icon: MessageSquare, badge: totalUnread > 0 ? totalUnread : undefined },
+    { path: "/messages", label: "Messages", icon: MessageSquare, badge: totalUnread > 0 ? totalUnread : undefined },
   ];
 
   return (

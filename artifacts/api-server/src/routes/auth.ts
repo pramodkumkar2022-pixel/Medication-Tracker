@@ -43,8 +43,8 @@ router.get("/auth/me", async (req, res) => {
 });
 
 router.post("/auth/seed", async (_req, res) => {
-  const existing = await db.select().from(usersTable).where(eq(usersTable.username, "doctor"));
-  if (existing.length === 0) {
+  const existingDoctor = await db.select().from(usersTable).where(eq(usersTable.username, "doctor"));
+  if (existingDoctor.length === 0) {
     await db.insert(usersTable).values({
       username: "doctor",
       passwordHash: hashPassword("doctor123"),
@@ -52,7 +52,16 @@ router.post("/auth/seed", async (_req, res) => {
       name: "Dr. Sarah Mitchell",
     });
   }
-  res.json({ message: "Default account ready. Login: doctor / doctor123" });
+  const existingPatient = await db.select().from(usersTable).where(eq(usersTable.username, "patient"));
+  if (existingPatient.length === 0) {
+    await db.insert(usersTable).values({
+      username: "patient",
+      passwordHash: hashPassword("patient123"),
+      role: "patient",
+      name: "Patient Portal User",
+    });
+  }
+  res.json({ message: "Default accounts ready. Doctor: doctor / doctor123 — Patient: patient / patient123" });
 });
 
 export default router;

@@ -119,8 +119,7 @@ function DocumentCountBadge({ patientId }: { patientId: number }) {
   const queryClient = useQueryClient();
   const saveDoc = useSaveDocument();
   
-  const { data: documents } = useListDocuments(patientId, {
-    params: { context: "patient-card" },
+  const { data: documents } = useListDocuments(patientId, { context: "patient-card" }, {
     query: { enabled: !!patientId, queryKey: getListDocumentsQueryKey(patientId, { context: "patient-card" }) }
   });
 

@@ -364,6 +364,7 @@ export const GetMedicalRecordResponse = zod.object({
   "surgicalHistory": zod.string(),
   "familyHistory": zod.string(),
   "doctorNotes": zod.string(),
+  "lastEditedBy": zod.string().optional(),
   "updatedAt": zod.string()
 })
 
@@ -381,7 +382,8 @@ export const UpsertMedicalRecordBody = zod.object({
   "currentMedications": zod.string().optional(),
   "surgicalHistory": zod.string().optional(),
   "familyHistory": zod.string().optional(),
-  "doctorNotes": zod.string().optional()
+  "doctorNotes": zod.string().optional(),
+  "lastEditedBy": zod.string().optional()
 })
 
 export const UpsertMedicalRecordResponse = zod.object({
@@ -393,6 +395,7 @@ export const UpsertMedicalRecordResponse = zod.object({
   "surgicalHistory": zod.string(),
   "familyHistory": zod.string(),
   "doctorNotes": zod.string(),
+  "lastEditedBy": zod.string().optional(),
   "updatedAt": zod.string()
 })
 
