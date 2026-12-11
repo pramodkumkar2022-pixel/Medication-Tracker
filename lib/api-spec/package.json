@@ -6,6 +6,6 @@
     "codegen": "orval --config ./orval.config.ts && mkdir -p ../../lib/api-zod/src/generated/types && echo 'export {};' > ../../lib/api-zod/src/generated/types/index.ts && pnpm -w run typecheck:libs"
   },
   "devDependencies": {
-    "orval": "^8.9.1"
+    "orval": "^8.52.0"
   }
 }
