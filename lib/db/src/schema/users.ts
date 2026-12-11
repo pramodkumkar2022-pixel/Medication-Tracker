@@ -8,6 +8,8 @@ export const usersTable = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   role: text("role", { enum: ["doctor", "patient"] }).notNull().default("doctor"),
   name: text("name").notNull(),
+  email: text("email"),
+  status: text("status", { enum: ["approved", "pending", "rejected"] }).notNull().default("approved"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

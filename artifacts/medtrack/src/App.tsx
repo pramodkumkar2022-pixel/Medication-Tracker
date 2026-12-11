@@ -10,6 +10,7 @@ import { PatientDetail } from "@/pages/patient-detail";
 import { PatientView } from "@/pages/patient-view";
 import { Messages } from "@/pages/messages";
 import { MessagesList } from "@/pages/messages-list";
+import { Approvals } from "@/pages/approvals";
 import { AuthProvider } from "@/context/auth-context";
 
 const queryClient = new QueryClient({
@@ -32,6 +33,7 @@ function Router() {
       <Route path="/patient-view" component={PatientView} />
       <Route path="/messages" component={MessagesList} />
       <Route path="/messages/:id" component={Messages} />
+      <Route path="/approvals" component={Approvals} />
       <Route component={NotFound} />
     </Switch>
   );

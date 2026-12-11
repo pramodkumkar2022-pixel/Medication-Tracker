@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { useLogout, useGetUnreadCounts, getGetUnreadCountsQueryKey } from "@workspace/api-client-react";
-import { LayoutDashboard, Users, UserCheck, LogOut, ChevronLeft, ChevronRight, MessageSquare } from "lucide-react";
+import { LayoutDashboard, Users, UserCheck, LogOut, ChevronLeft, ChevronRight, MessageSquare, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/context/auth-context";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -20,10 +21,21 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { data: unreadCounts } = useGetUnreadCounts({
     query: { enabled: !!user, queryKey: getGetUnreadCountsQueryKey() }
   });
+
+  const { data: allUsers } = useQuery<Array<{ status: string }>>({
+    queryKey: ["auth-users"],
+    queryFn: async () => {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/auth/users`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: user?.role === "doctor",
+  });
   
   const totalUnread = unreadCounts?.reduce((sum, item) => sum + item.unread, 0) || 0;
+  const pendingApprovals = allUsers?.filter((u) => u.status === "pending").length || 0;
 
-  const doctorOnlyPaths = ["/dashboard", "/patients"];
+  const doctorOnlyPaths = ["/dashboard", "/patients", "/approvals"];
 
   useEffect(() => {
     if (!user) {
@@ -60,6 +72,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
         { path: "/patients", label: "Patients", icon: Users },
         { path: "/messages", label: "Messages", icon: MessageSquare, badge: totalUnread > 0 ? totalUnread : undefined },
+        { path: "/approvals", label: "Approvals", icon: ShieldCheck, badge: pendingApprovals > 0 ? pendingApprovals : undefined },
       ]
     : [
         { path: "/patient-view", label: "Patient Portal", icon: UserCheck },
